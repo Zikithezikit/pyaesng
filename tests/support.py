@@ -1,6 +1,8 @@
-"""What several test files need: seeded data."""
+"""What several test files need: seeded data, and cryptography as a reference."""
 
 import random
+
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 BLOCK_BYTES = 16
 COUNTER_LIMIT = 1 << 8 * BLOCK_BYTES
@@ -14,3 +16,7 @@ def random_bytes(rng: random.Random, size: int) -> bytes:
 
 def seeded_bytes(seed: int, size: int) -> bytes:
     return random_bytes(random.Random(seed), size)
+
+
+def reference_ecb(key: bytes, data: bytes) -> bytes:
+    return Cipher(algorithms.AES(key), modes.ECB()).encryptor().update(data)  # noqa: S305
