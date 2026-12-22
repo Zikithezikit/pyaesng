@@ -29,6 +29,11 @@ _COUNTER_STEPS = {
 }
 
 
+def xor_bytes(left: bytes, right: bytes) -> bytes:
+    """XOR two byte strings of the same length."""
+    return (int.from_bytes(left, "big") ^ int.from_bytes(right, "big")).to_bytes(len(left), "big")
+
+
 class Engine:
     """AES with one key, for any number of blocks.
 
