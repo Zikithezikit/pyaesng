@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+build/
+dist/
+.hypothesis/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
