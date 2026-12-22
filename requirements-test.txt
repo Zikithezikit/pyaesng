@@ -1,0 +1,2 @@
+# What the test suite imports, on every Python from 3.8 up.
+pytest>=8.3
