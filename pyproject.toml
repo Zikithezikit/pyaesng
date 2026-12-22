@@ -47,25 +47,29 @@ only-include = [
     "scripts",
     "src",
     "tests",
+    "tools",
     "requirements-dev.txt",
     "requirements-test.txt",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["tools"]
 addopts = ["-ra", "--strict-markers", "--strict-config"]
 xfail_strict = true
 filterwarnings = ["error"]
 
 [tool.mypy]
-files = ["src/pyaesng", "tests"]
+files = ["src/pyaesng", "tests", "tools"]
 mypy_path = "src"
 strict = true
 
 [tool.ruff]
 line-length = 100
 target-version = "py38"
-src = ["src"]
+src = ["src", "tests", "tools"]
+# Written by tools/generate_rounds.py.
+extend-exclude = ["src/pyaesng/_rounds.py"]
 
 [tool.ruff.lint]
 select = ["ALL"]
@@ -86,5 +90,8 @@ ignore = [
 convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
-# Tests use assert, compare against literal values and need no docstrings.
-"tests/**" = ["D1", "INP001", "PLR2004", "S101"]
+# Tests use assert, compare against literal values and need no docstrings. Their random data is
+# seeded.
+"tests/**" = ["D1", "INP001", "PLR2004", "S101", "S311"]
+# Command-line scripts are not importable packages, and the module docstring says what they do.
+"tools/**" = ["D1", "INP001"]
