@@ -57,7 +57,11 @@ testpaths = ["tests"]
 pythonpath = ["tools"]
 addopts = ["-ra", "--strict-markers", "--strict-config"]
 xfail_strict = true
-filterwarnings = ["error"]
+filterwarnings = [
+    "error",
+    # cryptography says this at import on 3.8, which the tests still cover.
+    "ignore:Python 3.8 is no longer supported",
+]
 
 [tool.mypy]
 files = ["src/pyaesng", "tests", "tools"]
@@ -84,6 +88,8 @@ ignore = [
     "TRY003",
     # typing.List and Optional are what works at run time on 3.8.
     "FA100",
+    # The class docstring describes the arguments of __init__.
+    "D107",
 ]
 
 [tool.ruff.lint.pydocstyle]
