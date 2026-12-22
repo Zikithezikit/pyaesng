@@ -6,7 +6,7 @@ with a MAC and check it before decrypting.
 
 from typing import Dict, List, Optional, Protocol, Sequence
 
-from ._engine import COUNTER_LIMIT, LARGEST_BATCH, Engine, xor_bytes
+from ._engine import COUNTER_LIMIT, Engine, KeystreamMode
 from ._schedule import BLOCK_BYTES, Key
 from .util import _Bufferable, append_PKCS7_padding, strip_PKCS7_padding, to_bufferable
 
@@ -32,10 +32,6 @@ _MISSING_COUNTER = (
     "CTR needs a counter or iv. pyaes silently used Counter(1); "
     "pass counter=Counter(1) to read data encrypted that way."
 )
-
-# CFB decryption needs a register of 16 bytes for every segment, which may be a single byte. This
-# many segments at a time keep the memory in bounds and fill the largest batch.
-_CFB_WINDOW = LARGEST_BATCH
 
 
 class _CounterLike(Protocol):
@@ -275,9 +271,9 @@ class AESModeOfOperationCBC(AESBlockModeOfOperation):
             ValueError: ``ciphertext`` is empty or not a multiple of 16 bytes.
         """
         blocks = _whole_blocks(ciphertext, "ciphertext")
-        previous = self._last_cipherblock + blocks[:-BLOCK_BYTES]
+        plaintext = self._aes._engine.cbc_decrypt(blocks, self._last_cipherblock)
         self._last_cipherblock = blocks[-BLOCK_BYTES:]
-        return xor_bytes(self._aes._engine.decrypt_blocks(blocks), previous)
+        return plaintext
 
 
 class AESModeOfOperationCFB(AESSegmentModeOfOperation):
@@ -312,18 +308,11 @@ class AESModeOfOperationCFB(AESSegmentModeOfOperation):
             ValueError: ``plaintext`` is not a multiple of the segment size.
         """
         data = to_bufferable(plaintext)
-        size = self.segment_bytes
-        if len(data) % size:
+        if len(data) % self.segment_bytes:
             raise ValueError("plaintext block must be a multiple of segment_size")
-        encrypt_block = self._aes._engine.encrypt_block
-        register = self._shift_register
-        ciphertext = []
-        for start in range(0, len(data), size):
-            segment = xor_bytes(data[start : start + size], encrypt_block(register)[:size])
-            register = register[size:] + segment
-            ciphertext.append(segment)
-        self._shift_register = register
-        return b"".join(ciphertext)
+        ciphertext = self._aes._engine.cfb_encrypt(data, self._shift_register, self.segment_bytes)
+        self._shift_register = (self._shift_register + ciphertext)[-BLOCK_BYTES:]
+        return ciphertext
 
     def decrypt(self, ciphertext: _Bufferable) -> bytes:
         """Decrypt whole segments.
@@ -332,47 +321,17 @@ class AESModeOfOperationCFB(AESSegmentModeOfOperation):
             ValueError: ``ciphertext`` is not a multiple of the segment size.
         """
         data = to_bufferable(ciphertext)
-        size = self.segment_bytes
-        if len(data) % size:
+        if len(data) % self.segment_bytes:
             raise ValueError("ciphertext block must be a multiple of segment_size")
-        # Every shift register is 16 bytes of the IV followed by the ciphertext. They are known in
-        # advance, so the cipher can take many of them in one call.
-        history = self._shift_register + data
-        plaintext = []
-        for window in range(0, len(data), size * _CFB_WINDOW):
-            segments = data[window : window + size * _CFB_WINDOW]
-            registers = [
-                history[start : start + BLOCK_BYTES]
-                for start in range(window, window + len(segments), size)
-            ]
-            encrypted = self._aes._engine.encrypt_blocks(b"".join(registers))
-            keystream = b"".join(
-                [encrypted[start : start + size] for start in range(0, len(encrypted), BLOCK_BYTES)]
-            )
-            plaintext.append(xor_bytes(segments, keystream))
-        self._shift_register = history[-BLOCK_BYTES:]
-        return b"".join(plaintext)
+        plaintext = self._aes._engine.cfb_decrypt(data, self._shift_register, self.segment_bytes)
+        self._shift_register = (self._shift_register + data)[-BLOCK_BYTES:]
+        return plaintext
 
 
-class _KeystreamMode(AESStreamModeOfOperation):
-    """A mode that XORs data with keystream and keeps what a call leaves over for the next one."""
-
-    def __init__(self, key: Key) -> None:
-        super().__init__(key)
-        self._keystream = b""
-
+class _KeystreamMode(AESStreamModeOfOperation, KeystreamMode):
     def encrypt(self, plaintext: _Bufferable) -> bytes:
         """Encrypt data of any length."""
-        data = to_bufferable(plaintext)
-        missing = len(data) - len(self._keystream)
-        if missing > 0:
-            self._add_keystream((missing + BLOCK_BYTES - 1) // BLOCK_BYTES)
-        ciphertext = xor_bytes(data, self._keystream[: len(data)])
-        self._keystream = self._keystream[len(data) :]
-        return ciphertext
-
-    def _add_keystream(self, blocks: int) -> None:
-        raise NotImplementedError
+        return self._xor_keystream(to_bufferable(plaintext))
 
 
 class AESModeOfOperationOFB(_KeystreamMode):
