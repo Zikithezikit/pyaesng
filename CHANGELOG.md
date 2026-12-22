@@ -3,7 +3,7 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## 0.1.0 - unreleased
+## 0.1.0 - 2026-12-22
 
 The first release. It covers the whole API of pyaes 1.6.1 under the same names,
 and every valid pyaes call returns the same bytes, apart from the changes below.
