@@ -11,24 +11,29 @@ import pytest
 import pyaesng
 from pyaesng import (
     AESModeOfOperationCBC,
+    AESModeOfOperationCFB,
     AESModeOfOperationCTR,
     AESModeOfOperationECB,
+    AESModeOfOperationOFB,
     Counter,
 )
-from pyaesng.aes import AESBlockModeOfOperation
-from support import BLOCK_BYTES, IV, KEY, MODE_NAMES, make_mode, seeded_bytes
+from pyaesng.aes import _CFB_WINDOW, AESBlockModeOfOperation
+from support import BLOCK_BYTES, CFB_SEGMENT_BYTES, IV, KEY, MODE_NAMES, make_mode, seeded_bytes
 
 MESSAGE_BYTES = 5000
-# Bytes per call: whole blocks where the mode needs them, part of a block otherwise.
+# Bytes per call: whole blocks or segments where the mode needs them, part of a block otherwise.
 CHUNK_BYTES = {
     "ECB": BLOCK_BYTES,
     "CBC": BLOCK_BYTES,
+    "CFB": 3 * CFB_SEGMENT_BYTES,
+    "OFB": 7,
     "CTR": 7,
 }
 MISSING_IV = (
     "{} needs a 16-byte iv. pyaes silently used zeros; "
     "pass iv=bytes(16) to read data encrypted that way."
 )
+NIST_SEGMENT_BYTES = {"cfb8": 1, "cfb128": 16}
 TEXT = "Caf\xe9 cr\xe8me \xff\x80\x00 at 3\xb0C, \xa9 1999"
 
 VECTORS: List[Dict[str, str]] = json.loads(
@@ -44,7 +49,11 @@ def make_nist_mode(vector: Dict[str, str]) -> AESBlockModeOfOperation:
     iv = bytes.fromhex(vector["iv"])
     if vector["mode"] == "cbc":
         return AESModeOfOperationCBC(key, iv)
-    return AESModeOfOperationCTR(key, Counter(int.from_bytes(iv, "big")))
+    if vector["mode"] == "ofb":
+        return AESModeOfOperationOFB(key, iv)
+    if vector["mode"] == "ctr":
+        return AESModeOfOperationCTR(key, Counter(int.from_bytes(iv, "big")))
+    return AESModeOfOperationCFB(key, iv, NIST_SEGMENT_BYTES[vector["mode"]])
 
 
 def pickle_round_trip(mode: object) -> Any:
@@ -67,13 +76,13 @@ def test_the_base_class_implements_no_mode(method: str) -> None:
         getattr(AESBlockModeOfOperation(KEY), method)(MESSAGE[:BLOCK_BYTES])
 
 
-@pytest.mark.parametrize("name", ["CBC"])
+@pytest.mark.parametrize("name", ["CBC", "OFB"])
 def test_a_missing_iv_is_refused(name: str) -> None:
     with pytest.raises(ValueError, match=re.escape(MISSING_IV.format(name))):
         getattr(pyaesng, "AESModeOfOperation" + name)(KEY)
 
 
-@pytest.mark.parametrize("name", ["CBC"])
+@pytest.mark.parametrize("name", ["CBC", "OFB"])
 def test_a_zero_iv_reads_what_pyaes_wrote_without_one(name: str) -> None:
     block = MESSAGE[:BLOCK_BYTES]
     ciphertext = getattr(pyaes, "AESModeOfOperation" + name)(KEY).encrypt(block)
@@ -106,13 +115,37 @@ def test_block_modes_refuse_data_that_is_not_whole_blocks(
         getattr(mode, method)(MESSAGE[:length])
 
 
-@pytest.mark.parametrize("name", ["CBC"])
+@pytest.mark.parametrize("name", ["CFB", "OFB", "CTR"])
+def test_stream_modes_return_nothing_for_nothing(name: str) -> None:
+    mode = make_mode(pyaesng, name)
+    assert mode.encrypt(b"") == b""
+    assert mode.decrypt(b"") == b""
+
+
+def test_a_cfb_segment_size_of_zero_means_one() -> None:
+    mode = AESModeOfOperationCFB(KEY, IV, 0)
+    assert mode.segment_bytes == 1
+    assert mode.encrypt(MESSAGE[:5]) == AESModeOfOperationCFB(KEY, IV, 1).encrypt(MESSAGE[:5])
+
+
+@pytest.mark.parametrize("segment_size", [BLOCK_BYTES + 1, -1])
+def test_a_cfb_segment_size_that_would_lose_data_is_refused(segment_size: int) -> None:
+    with pytest.raises(ValueError, match=r"^segment_size must be from 1 to 16 bytes$"):
+        AESModeOfOperationCFB(KEY, IV, segment_size)
+
+
+def test_cfb_without_an_iv_is_a_type_error() -> None:
+    with pytest.raises(TypeError):
+        make_mode(pyaesng, "CFB", None).encrypt(b"abcd")
+
+
+@pytest.mark.parametrize("name", ["CBC", "CFB", "OFB"])
 def test_the_iv_is_checked_before_the_key(name: str) -> None:
     with pytest.raises(ValueError, match="initialization vector must be 16 bytes"):
         getattr(pyaesng, "AESModeOfOperation" + name)(b"short key", b"short iv")
 
 
-@pytest.mark.parametrize("name", ["CBC"])
+@pytest.mark.parametrize("name", ["CBC", "CFB", "OFB"])
 def test_an_iv_that_is_a_number_is_a_type_error(name: str) -> None:
     # bytes(16) would make it an IV of zeros.
     with pytest.raises(TypeError):
@@ -143,7 +176,7 @@ def test_buffers_work_and_changing_them_later_does_not_matter(
     assert output + getattr(mode, method)(second) == expected
 
 
-@pytest.mark.parametrize("name", ["CBC"])
+@pytest.mark.parametrize("name", ["CBC", "CFB", "OFB"])
 def test_changing_the_iv_buffer_after_the_constructor_does_not_matter(name: str) -> None:
     iv = bytearray(IV)
     mode = make_mode(pyaesng, name, iv)
@@ -158,7 +191,7 @@ def test_a_str_is_data_with_one_byte_per_character(name: str) -> None:
     assert make_mode(pyaesng, name).encrypt(text) == make_mode(pyaes, name).encrypt(text)
 
 
-@pytest.mark.parametrize("name", ["CBC"])
+@pytest.mark.parametrize("name", ["CBC", "OFB"])
 def test_a_str_iv_has_one_byte_per_character(name: str) -> None:
     block = MESSAGE[:BLOCK_BYTES]
     expected = make_mode(pyaes, name).encrypt(block)
@@ -216,3 +249,24 @@ def test_a_new_cipher_object_is_used_from_then_on(name: str) -> None:
         mode._aes = library.AES(bytes(32))
         outputs.append(mode.encrypt(chunk))
     assert outputs[0] == outputs[1]
+
+
+def test_cfb_decrypts_long_data_in_windows(monkeypatch: pytest.MonkeyPatch) -> None:
+    size = 3
+    data = seeded_bytes(5, size * (2 * _CFB_WINDOW + 1))
+    encrypting = AESModeOfOperationCFB(KEY, IV, size)
+    ciphertext = encrypting.encrypt(data)
+    decrypting = AESModeOfOperationCFB(KEY, IV, size)
+    engine = decrypting._aes._engine
+    encrypt_blocks = engine.encrypt_blocks
+    windows: List[int] = []
+
+    def counting_encrypt_blocks(registers: bytes) -> bytes:
+        windows.append(len(registers) // BLOCK_BYTES)
+        return encrypt_blocks(registers)
+
+    monkeypatch.setattr(engine, "encrypt_blocks", counting_encrypt_blocks)
+    assert decrypting.decrypt(ciphertext) == data
+    assert windows == [_CFB_WINDOW, _CFB_WINDOW, 1]
+    # Both have the same ciphertext behind them, so they go on in the same way.
+    assert decrypting.encrypt(data) == encrypting.encrypt(data)
