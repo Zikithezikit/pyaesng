@@ -25,9 +25,9 @@ with the fix, and credits you if you want.
 
 In scope: the published `pyaesng` package and everything under `src/`. That
 covers output that differs from FIPS 197 or SP 800-38A, output that differs
-from pyaes 1.6.1 outside the deliberate changes listed in the README, key
-bytes, plaintext or keystream that end up in an exception or a `repr`, input
-that crashes or hangs the package, and the build and release pipeline.
+from pyaes 1.6.1 outside the changes listed in the changelog, key bytes,
+plaintext or keystream that end up in an exception or a `repr`, input that
+crashes or hangs the package, and the build and release pipeline.
 
 Out of scope: timing and cache side channels, which the README documents as a
 known limit of AES in pure Python; the missing integrity of the modes pyaes

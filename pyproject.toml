@@ -57,9 +57,9 @@ only-include = [
 ]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "README.md"]
+testpaths = ["tests"]
 pythonpath = ["tools"]
-addopts = ["-ra", "--strict-markers", "--strict-config", "--doctest-glob=README.md"]
+addopts = ["-ra", "--strict-markers", "--strict-config"]
 xfail_strict = true
 filterwarnings = [
     "error",
@@ -80,7 +80,7 @@ ignore_missing_imports = true
 [tool.ruff]
 line-length = 100
 target-version = "py38"
-src = ["src", "tests", "tools"]
+src = ["src", "tests", "tools", "benchmarks"]
 # The first is written by tools/generate_rounds.py, the second is pyaes's.
 extend-exclude = ["src/pyaesng/_rounds.py", "tests/upstream"]
 

@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" viewBox="0 0 760 420" role="img">
+<title>Up to 24x faster than pyaes</title>
+<style>
+text { font: 14px system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #666 }
+.title { font-size: 21px }
+.gain { font-size: 16px; stroke: #fff; stroke-width: 5px; paint-order: stroke }
+.title, .gain, .name { font-weight: 600; fill: #191919 }
+.gain, .name, .detail { text-anchor: middle }
+.number { text-anchor: end; dominant-baseline: central }
+.card { fill: #fff; stroke: #e7e7e7 }
+.grid { stroke: #e7e7e7 }
+.base { stroke: #c2c2c2 }
+.pyaes { fill: #9a9a9a }
+.pyaesng { fill: #257de0 }
+@media (prefers-color-scheme: dark) {
+text { fill: #9c9c9c }
+.title, .gain, .name { fill: #efefef }
+.gain { stroke: #191919 }
+.card { fill: #191919; stroke: #303030 }
+.grid { stroke: #303030 }
+.base { stroke: #474747 }
+.pyaes { fill: #7d7d7d }
+.pyaesng { fill: #338ced }
+}
+</style>
+<rect class="card" x=".5" y=".5" width="759" height="419" rx="10"/>
+<text class="title" x="24" y="40">Up to 24x faster than pyaes</text>
+<text x="24" y="64">MB/s on CPython 3.13</text>
+<rect class="pyaes" x="576" y="29" width="13" height="13" rx="3"/>
+<text x="595" y="40">pyaes</text>
+<rect class="pyaesng" x="660" y="29" width="13" height="13" rx="3"/>
+<text x="679" y="40">pyaesng</text>
+<path class="base" d="M54 352.0H738"/>
+<text class="number" x="44.0" y="352.0">0</text>
+<path class="grid" d="M54 292.0H738"/>
+<text class="number" x="44.0" y="292.0">3</text>
+<path class="grid" d="M54 232.0H738"/>
+<text class="number" x="44.0" y="232.0">6</text>
+<path class="grid" d="M54 172.0H738"/>
+<text class="number" x="44.0" y="172.0">9</text>
+<path class="grid" d="M54 112.0H738"/>
+<text class="number" x="44.0" y="112.0">12</text>
+<path class="pyaes" d="M75.9 352v-5.7q0 -4 4 -4h18q4 0 4 4v5.7z"/>
+<path class="pyaesng" d="M103.9 352v-16.7q0 -4 4 -4h18q4 0 4 4v16.7z"/>
+<text class="gain" x="116.9" y="322.3">2.1x</text>
+<text class="name" x="102.9" y="376.0">Telethon</text>
+<text class="detail" x="102.9" y="395.0">IGE loop</text>
+<path class="pyaes" d="M173.6 352v-6.2q0 -4 4 -4h18q4 0 4 4v6.2z"/>
+<path class="pyaesng" d="M201.6 352v-19.0q0 -4 4 -4h18q4 0 4 4v19.0z"/>
+<text class="gain" x="214.6" y="320.0">2.3x</text>
+<text class="name" x="200.6" y="376.0">AES</text>
+<text class="detail" x="200.6" y="395.0">one block</text>
+<path class="pyaes" d="M271.3 352v-5.9q0 -4 4 -4h18q4 0 4 4v5.9z"/>
+<path class="pyaesng" d="M299.3 352v-21.2q0 -4 4 -4h18q4 0 4 4v21.2z"/>
+<text class="gain" x="312.3" y="317.8">2.6x</text>
+<text class="name" x="298.3" y="376.0">CBC encrypt</text>
+<text class="detail" x="298.3" y="395.0">16 KB</text>
+<path class="pyaes" d="M369.0 352v-5.9q0 -4 4 -4h18q4 0 4 4v5.9z"/>
+<path class="pyaesng" d="M397.0 352v-62.3q0 -4 4 -4h18q4 0 4 4v62.3z"/>
+<text class="gain" x="410.0" y="276.7">6.7x</text>
+<text class="name" x="396.0" y="376.0">CTR</text>
+<text class="detail" x="396.0" y="395.0">1 KB</text>
+<path class="pyaes" d="M466.7 352v-5.9q0 -4 4 -4h18q4 0 4 4v5.9z"/>
+<path class="pyaesng" d="M494.7 352v-186.0q0 -4 4 -4h18q4 0 4 4v186.0z"/>
+<text class="gain" x="507.7" y="153.0">19x</text>
+<text class="name" x="493.7" y="376.0">CTR</text>
+<text class="detail" x="493.7" y="395.0">16 KB</text>
+<path class="pyaes" d="M564.4 352v-6.3q0 -4 4 -4h18q4 0 4 4v6.3z"/>
+<path class="pyaesng" d="M592.4 352v-189.7q0 -4 4 -4h18q4 0 4 4v189.7z"/>
+<text class="gain" x="605.4" y="149.3">19x</text>
+<text class="name" x="591.4" y="376.0">CBC decrypt</text>
+<text class="detail" x="591.4" y="395.0">512 KB</text>
+<path class="pyaes" d="M662.1 352v-5.8q0 -4 4 -4h18q4 0 4 4v5.8z"/>
+<path class="pyaesng" d="M690.1 352v-229.6q0 -4 4 -4h18q4 0 4 4v229.6z"/>
+<text class="gain" x="703.1" y="109.4">24x</text>
+<text class="name" x="689.1" y="376.0">CTR</text>
+<text class="detail" x="689.1" y="395.0">512 KB</text>
+</svg>

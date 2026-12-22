@@ -1,5 +1,6 @@
 import importlib
 import os
+import re
 import subprocess
 import sys
 from importlib import metadata
@@ -23,6 +24,7 @@ MODE_CLASSES = [
 # For its own use, not part of its API.
 IMPORTS_OF_PYAES = {"copy", "struct", "xrange"}
 PACKAGE_PARENT = str(Path(pyaesng.__file__).resolve().parent.parent)
+README = Path(__file__).parent.parent / "README.md"
 
 INSTALL_AS_PYAES = """
 import sys
@@ -139,3 +141,11 @@ def test_importing_pyaesng_loads_only_the_standard_library() -> None:
     result = run_python(THIRD_PARTY_IMPORTS)
     assert result.returncode == 0, result.stderr
     assert result.stdout == ""
+
+
+def test_the_samples_in_the_readme_run_as_they_are() -> None:
+    samples = re.findall(r"```python\n(.*?)```", README.read_text(encoding="utf-8"), re.DOTALL)
+    assert samples
+    for sample in samples:
+        result = run_python(sample)
+        assert result.returncode == 0, result.stderr
