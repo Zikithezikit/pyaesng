@@ -1,4 +1,5 @@
 # What the test suite imports, on every Python from 3.8 up.
 cryptography>=43
+hypothesis>=6.113
 pyaes==1.6.1
 pytest>=8.3
