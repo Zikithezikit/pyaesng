@@ -67,6 +67,7 @@ filterwarnings = [
 files = ["src/pyaesng", "tests", "tools"]
 mypy_path = "src"
 strict = true
+exclude = ["tests/upstream/"]
 
 [[tool.mypy.overrides]]
 module = ["pyaes.*"]
@@ -76,8 +77,8 @@ ignore_missing_imports = true
 line-length = 100
 target-version = "py38"
 src = ["src", "tests", "tools"]
-# Written by tools/generate_rounds.py.
-extend-exclude = ["src/pyaesng/_rounds.py"]
+# The first is written by tools/generate_rounds.py, the second is pyaes's.
+extend-exclude = ["src/pyaesng/_rounds.py", "tests/upstream"]
 
 [tool.ruff.lint]
 select = ["ALL"]
