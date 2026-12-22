@@ -68,6 +68,10 @@ files = ["src/pyaesng", "tests", "tools"]
 mypy_path = "src"
 strict = true
 
+[[tool.mypy.overrides]]
+module = ["pyaes.*"]
+ignore_missing_imports = true
+
 [tool.ruff]
 line-length = 100
 target-version = "py38"
@@ -96,10 +100,13 @@ ignore = [
 convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
+# The arguments of the abstract methods are there for the signature, and the modes share the
+# engine of their AES object.
+"src/pyaesng/aes.py" = ["ARG002", "SLF001"]
 # The function names are those of pyaes.
 "src/pyaesng/util.py" = ["N802"]
-# Tests use assert, compare against literal values and need no docstrings. Their random data is
-# seeded, and some of them pass values of the wrong type on purpose.
+# Tests use assert and private names, compare against literal values and need no docstrings. Their
+# random data is seeded, and pyaes, which many of them compare with, has no types.
 "tests/**" = ["ANN401", "D1", "INP001", "PLR2004", "S101", "S311", "SLF001"]
 # Command-line scripts are not importable packages, and the module docstring says what they do.
 "tools/**" = ["D1", "INP001"]
