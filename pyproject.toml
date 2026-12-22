@@ -96,8 +96,10 @@ ignore = [
 convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
+# The function names are those of pyaes.
+"src/pyaesng/util.py" = ["N802"]
 # Tests use assert, compare against literal values and need no docstrings. Their random data is
-# seeded.
-"tests/**" = ["D1", "INP001", "PLR2004", "S101", "S311", "SLF001"]
+# seeded, and some of them pass values of the wrong type on purpose.
+"tests/**" = ["ANN401", "D1", "INP001", "PLR2004", "S101", "S311", "SLF001"]
 # Command-line scripts are not importable packages, and the module docstring says what they do.
 "tools/**" = ["D1", "INP001"]
