@@ -1,4 +1,5 @@
 # What the test suite imports, on every Python from 3.8 up.
+# tests/test_telethon_rename.py also needs the network once, to download a wheel of Telethon.
 cryptography>=43
 hypothesis>=6.113
 pyaes==1.6.1
