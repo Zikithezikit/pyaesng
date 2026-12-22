@@ -4,11 +4,15 @@ import pytest
 
 from pyaesng import _engine
 from pyaesng._bitslice import Bitslice
-from pyaesng._engine import LANES, Engine
+from pyaesng._engine import _PADDED_FROM, LANES, Engine
 from pyaesng._schedule import BLOCK_BYTES, Words, invert_schedule
 from support import COUNTER_LIMIT, KEY_SIZES, reference_ctr, reference_ecb, seeded_bytes
 
-BLOCK_COUNTS = (0, 1, 63, 64, 65, 255, 256, 257, 1023, 1024, 1025, 3000)
+# One block too few for a padded batch and just enough, alone and behind a full batch.
+TAILS = (_PADDED_FROM - 1, _PADDED_FROM, 64 + _PADDED_FROM - 1, 64 + _PADDED_FROM)
+BLOCK_COUNTS = (0, 1, 63, 64, 65, 255, 256, 257, 1023, 1024, 1025, 3000, *TAILS)
+# More than _PADDED_FROM and less than the smallest batch, so all of them are padded.
+PADDED_BLOCKS = 40
 DATA = seeded_bytes(0, BLOCK_BYTES * max(BLOCK_COUNTS))
 
 
@@ -42,6 +46,16 @@ def test_a_keystream_wraps_to_zero_inside_a_batch(blocks: int, wrapped: int) -> 
     assert Engine(key).ctr_keystream(start, blocks) == reference_ecb(key, counter_blocks)
 
 
+@pytest.mark.parametrize("before_wrap", [_PADDED_FROM, PADDED_BLOCKS, 63])
+def test_a_padded_batch_may_reach_past_the_last_counter(before_wrap: int) -> None:
+    key = seeded_bytes(before_wrap, max(KEY_SIZES))
+    start = COUNTER_LIMIT - before_wrap
+    expected = reference_ctr(
+        key, start.to_bytes(BLOCK_BYTES, "big"), bytes(BLOCK_BYTES * PADDED_BLOCKS)
+    )
+    assert Engine(key).ctr_keystream(start, PADDED_BLOCKS) == expected
+
+
 @pytest.mark.skipif(not LANES, reason="PyPy uses the tables for everything")
 def test_bitslice_objects_are_built_when_first_needed_and_kept(
     monkeypatch: pytest.MonkeyPatch,
@@ -54,11 +68,10 @@ def test_bitslice_objects_are_built_when_first_needed_and_kept(
 
     monkeypatch.setattr(_engine, "Bitslice", counting_bitslice)
     engine = Engine(seeded_bytes(1, max(KEY_SIZES)))
-    smallest = min(LANES)
-    engine.encrypt_blocks(bytes(BLOCK_BYTES * (smallest - 1)))
+    engine.encrypt_blocks(bytes(BLOCK_BYTES * (_PADDED_FROM - 1)))
     assert built == []
-    engine.encrypt_blocks(bytes(BLOCK_BYTES * smallest))
-    assert built == [smallest]
+    engine.encrypt_blocks(bytes(BLOCK_BYTES * _PADDED_FROM))
+    assert built == [min(LANES)]
     for lanes in LANES * 2:
         engine.encrypt_blocks(bytes(BLOCK_BYTES * lanes))
         engine.decrypt_blocks(bytes(BLOCK_BYTES * lanes))

@@ -1,8 +1,8 @@
 """Chooses between the table rounds and the bitsliced cipher.
 
 Blocks that don't depend on each other go through ``Bitslice``, always in the largest batch that
-fits. The blocks left over, fewer than the smallest batch, and the chained modes go through the
-tables.
+fits. A tail of ``_PADDED_FROM`` blocks or more is padded to fill the smallest batch. Shorter tails
+and the chained modes go through the tables.
 """
 
 import sys
@@ -19,6 +19,10 @@ LARGEST_BATCH = 1024
 # PyPy compiles the table rounds to machine code, which beats its big integers several times
 # over, so nothing is bitsliced there.
 LANES: Tuple[int, ...] = () if sys.implementation.name == "pypy" else (LARGEST_BATCH, 256, 64)
+
+# The smallest batch takes as long as 17 to 29 blocks through the tables. That depends on the Python
+# version, the key size, the direction and whether the round keys are ready.
+_PADDED_FROM = 28
 
 COUNTER_LIMIT = 1 << 8 * BLOCK_BYTES
 
@@ -67,7 +71,7 @@ class Engine:
         return b"".join(
             [bitslice.encrypt(batch) for bitslice, batch in batches]
             + [self.encrypt_block(block) for block in blocks]
-        )
+        )[: len(data)]
 
     def decrypt_blocks(self, data: bytes) -> bytes:
         """Decrypt any number of blocks, each on its own."""
@@ -75,7 +79,7 @@ class Engine:
         return b"".join(
             [bitslice.decrypt(batch) for bitslice, batch in batches]
             + [self.decrypt_block(block) for block in blocks]
-        )
+        )[: len(data)]
 
     def cbc_encrypt(self, data: bytes, iv: bytes) -> bytes:
         """Encrypt in CBC mode. The last block of the result is the next ``iv``."""
@@ -88,12 +92,14 @@ class Engine:
     def ctr_keystream(self, start: int, blocks: int) -> bytes:
         """Encrypt the counter blocks ``start``, ``start + 1`` and so on, modulo 2**128."""
         keystream = []
+        missing = blocks
         for lanes in _batch_sizes(blocks):
             keystream.append(self._bitslice(lanes).encrypt(_counter_blocks(start, lanes)))
             start = (start + lanes) % COUNTER_LIMIT
-            blocks -= lanes
-        keystream.append(CTR_KEYSTREAM[self._rounds](start, self._words, blocks))
-        return b"".join(keystream)
+            missing -= lanes
+        if missing > 0:
+            keystream.append(CTR_KEYSTREAM[self._rounds](start, self._words, missing))
+        return b"".join(keystream)[: BLOCK_BYTES * blocks]
 
     def _bitslice(self, lanes: int) -> Bitslice:
         if lanes not in self._bitslices:
@@ -106,7 +112,9 @@ class Engine:
         start = 0
         for lanes in _batch_sizes(len(data) // BLOCK_BYTES):
             end = start + BLOCK_BYTES * lanes
-            batches.append((self._bitslice(lanes), data[start:end]))
+            batches.append(
+                (self._bitslice(lanes), data[start:end].ljust(BLOCK_BYTES * lanes, b"\0"))
+            )
             start = end
         return batches, [
             data[offset : offset + BLOCK_BYTES] for offset in range(start, len(data), BLOCK_BYTES)
@@ -114,9 +122,16 @@ class Engine:
 
 
 def _batch_sizes(blocks: int) -> Iterator[int]:
+    """Yield the batches for a number of blocks, largest first.
+
+    They can add up to more than ``blocks``, because a tail of ``_PADDED_FROM`` blocks or more gets
+    a whole batch.
+    """
     for lanes in LANES:
         yield from repeat(lanes, blocks // lanes)
         blocks %= lanes
+    if LANES and blocks >= _PADDED_FROM:
+        yield min(LANES)
 
 
 def _counter_blocks(start: int, lanes: int) -> bytes:
