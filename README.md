@@ -1,4 +1,9 @@
-# pyaesng
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Zikithezikit/pyaesng/main/docs/assets/logo-dark.svg">
+    <img src="https://raw.githubusercontent.com/Zikithezikit/pyaesng/main/docs/assets/logo.svg" alt="pyaesng" width="400">
+  </picture>
+</p>
 
 AES in pure Python. Same names and same output as [pyaes](https://pypi.org/project/pyaes/), just a lot faster.
 
