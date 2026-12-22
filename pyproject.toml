@@ -103,6 +103,8 @@ convention = "google"
 # The arguments of the abstract methods are there for the signature, and the modes share the
 # engine of their AES object.
 "src/pyaesng/aes.py" = ["ARG002", "SLF001"]
+# A feeder drives its mode through the hooks that pyaes defines on the mode classes.
+"src/pyaesng/blockfeeder.py" = ["SLF001"]
 # The function names are those of pyaes.
 "src/pyaesng/util.py" = ["N802"]
 # Tests use assert and private names, compare against literal values and need no docstrings. Their

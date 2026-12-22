@@ -8,7 +8,7 @@ from typing import Dict, List, Optional, Protocol, Sequence
 
 from ._engine import COUNTER_LIMIT, LARGEST_BATCH, Engine, xor_bytes
 from ._schedule import BLOCK_BYTES, Key
-from .util import _Bufferable, to_bufferable
+from .util import _Bufferable, append_PKCS7_padding, strip_PKCS7_padding, to_bufferable
 
 __all__ = [
     "AES",
@@ -20,6 +20,9 @@ __all__ = [
     "AESModesOfOperation",
     "Counter",
 ]
+
+PADDING_NONE = "none"
+PADDING_DEFAULT = "default"
 
 _MISSING_IV = (
     "{} needs a 16-byte iv. pyaes silently used zeros; "
@@ -109,7 +112,8 @@ _COUNTER_INCREMENT = Counter.increment
 class AESBlockModeOfOperation:
     """Base class of the modes, and of any mode written outside this package.
 
-    A subclass implements ``encrypt`` and ``decrypt`` and finds the cipher in ``self._aes``.
+    A subclass implements ``encrypt`` and ``decrypt`` and finds the cipher in ``self._aes``. The
+    feeders give it 16 bytes per call.
 
     Args:
         key: 16, 24 or 32 bytes.
@@ -129,15 +133,74 @@ class AESBlockModeOfOperation:
         """Decrypt data. Subclasses implement this."""
         raise ValueError("not implemented")
 
+    def _can_consume(self, size: int) -> int:
+        if type(self) in (AESModeOfOperationECB, AESModeOfOperationCBC):
+            return size - size % BLOCK_BYTES
+        # A mode written outside this package may count on the 16 bytes per call pyaes gives it,
+        # and so may a subclass of ECB or CBC.
+        return BLOCK_BYTES if size >= BLOCK_BYTES else 0
+
+    def _final_encrypt(self, data: bytes, padding: str = PADDING_DEFAULT) -> bytes:
+        if padding == PADDING_DEFAULT:
+            data = append_PKCS7_padding(data)
+        elif padding != PADDING_NONE:
+            raise ValueError("invalid padding option")
+        elif len(data) != BLOCK_BYTES:
+            raise ValueError("invalid data length for final block")
+        return b"".join(
+            [
+                self.encrypt(data[start : start + BLOCK_BYTES])
+                for start in range(0, len(data), BLOCK_BYTES)
+            ]
+        )
+
+    def _final_decrypt(self, data: bytes, padding: str = PADDING_DEFAULT) -> bytes:
+        if padding == PADDING_DEFAULT:
+            return strip_PKCS7_padding(self.decrypt(data))
+        if padding != PADDING_NONE:
+            raise ValueError("invalid padding option")
+        if len(data) != BLOCK_BYTES:
+            raise ValueError("invalid data length for final block")
+        return self.decrypt(data)
+
 
 class AESStreamModeOfOperation(AESBlockModeOfOperation):
     """Base class of the modes that take data of any length."""
+
+    def _can_consume(self, size: int) -> int:
+        return size
+
+    def _final_encrypt(self, data: bytes, padding: str = PADDING_DEFAULT) -> bytes:
+        if padding not in (PADDING_NONE, PADDING_DEFAULT):
+            raise ValueError("invalid padding option")
+        return self.encrypt(data)
+
+    def _final_decrypt(self, data: bytes, padding: str = PADDING_DEFAULT) -> bytes:
+        if padding not in (PADDING_NONE, PADDING_DEFAULT):
+            raise ValueError("invalid padding option")
+        return self.decrypt(data)
 
 
 class AESSegmentModeOfOperation(AESStreamModeOfOperation):
     """Base class of the modes that take whole segments of ``segment_bytes`` bytes."""
 
     segment_bytes = BLOCK_BYTES
+
+    def _can_consume(self, size: int) -> int:
+        return size - size % self.segment_bytes
+
+    def _final_encrypt(self, data: bytes, padding: str = PADDING_DEFAULT) -> bytes:
+        return self.encrypt(self._fill_segment(data, padding))[: len(data)]
+
+    def _final_decrypt(self, data: bytes, padding: str = PADDING_DEFAULT) -> bytes:
+        return self.decrypt(self._fill_segment(data, padding))[: len(data)]
+
+    def _fill_segment(self, data: bytes, padding: str) -> bytes:
+        if padding != PADDING_DEFAULT:
+            raise ValueError("invalid padding option")
+        # pyaes adds a whole segment when none is missing. That moves the state of the mode, so
+        # leaving it out would change what the same object encrypts next.
+        return data + bytes(self.segment_bytes - len(data) % self.segment_bytes)
 
 
 class AESModeOfOperationECB(AESBlockModeOfOperation):
