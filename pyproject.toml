@@ -110,5 +110,7 @@ convention = "google"
 # Tests use assert and private names, compare against literal values and need no docstrings. Their
 # random data is seeded, and pyaes, which many of them compare with, has no types.
 "tests/**" = ["ANN401", "D1", "INP001", "PLR2004", "S101", "S311", "SLF001"]
+# Hypothesis passes every generated value as a parameter.
+"tests/test_parity.py" = ["PLR0913", "PLR0917"]
 # Command-line scripts are not importable packages, and the module docstring says what they do.
 "tools/**" = ["D1", "INP001"]
