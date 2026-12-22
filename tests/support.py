@@ -20,3 +20,7 @@ def seeded_bytes(seed: int, size: int) -> bytes:
 
 def reference_ecb(key: bytes, data: bytes) -> bytes:
     return Cipher(algorithms.AES(key), modes.ECB()).encryptor().update(data)  # noqa: S305
+
+
+def reference_ctr(key: bytes, iv: bytes, data: bytes) -> bytes:
+    return Cipher(algorithms.AES(key), modes.CTR(iv)).encryptor().update(data)
