@@ -1,7 +1,8 @@
 """Chooses between the table rounds and the bitsliced cipher.
 
 Blocks that don't depend on each other go through ``Bitslice``, always in the largest batch that
-fits. The blocks left over, fewer than the smallest batch, go through the tables.
+fits. The blocks left over, fewer than the smallest batch, and the chained modes go through the
+tables.
 """
 
 import sys
@@ -10,7 +11,7 @@ from itertools import repeat
 from typing import Dict, Iterator, List, Tuple
 
 from ._bitslice import Bitslice
-from ._rounds import CTR_KEYSTREAM, DECRYPT_BLOCK, ENCRYPT_BLOCK
+from ._rounds import CBC_ENCRYPT, CTR_KEYSTREAM, DECRYPT_BLOCK, ENCRYPT_BLOCK
 from ._schedule import BLOCK_BYTES, BLOCK_WORDS, Key, Words, expand_key, invert_schedule
 
 # PyPy compiles the table rounds to machine code, which beats its big integers several times
@@ -73,6 +74,10 @@ class Engine:
             [bitslice.decrypt(batch) for bitslice, batch in batches]
             + [self.decrypt_block(block) for block in blocks]
         )
+
+    def cbc_encrypt(self, data: bytes, iv: bytes) -> bytes:
+        """Encrypt in CBC mode. The last block of the result is the next ``iv``."""
+        return CBC_ENCRYPT[self._rounds](data, self._words, iv)
 
     def ctr_keystream(self, start: int, blocks: int) -> bytes:
         """Encrypt the counter blocks ``start``, ``start + 1`` and so on, modulo 2**128."""
