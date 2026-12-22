@@ -36,14 +36,6 @@ decrypter = pyaesng.Decrypter(pyaesng.AESModeOfOperationCBC(key, iv))
 assert decrypter.feed(ciphertext) + decrypter.feed() == message
 ```
 
-Is it a library that imports pyaes, like Telethon? Put this above its import:
-
-```python
-import pyaesng
-
-pyaesng.install_as_pyaes()
-```
-
 ## What's different
 
 pyaes stays quiet about some mistakes. pyaesng raises a `ValueError`:

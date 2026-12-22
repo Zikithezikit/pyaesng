@@ -26,36 +26,6 @@ IMPORTS_OF_PYAES = {"copy", "struct", "xrange"}
 PACKAGE_PARENT = str(Path(pyaesng.__file__).resolve().parent.parent)
 README = Path(__file__).parent.parent / "README.md"
 
-INSTALL_AS_PYAES = """
-import sys
-
-import pyaesng
-from pyaesng import aes, blockfeeder, util
-
-pyaesng.install_as_pyaes()
-import pyaes
-import pyaes.aes
-import pyaes.blockfeeder
-from pyaes.util import strip_PKCS7_padding
-
-pyaesng.install_as_pyaes()
-assert pyaes is pyaesng
-assert sys.modules["pyaes.aes"] is aes
-assert sys.modules["pyaes.blockfeeder"] is blockfeeder
-assert sys.modules["pyaes.util"] is util
-assert strip_PKCS7_padding is util.strip_PKCS7_padding
-"""
-
-INSTALL_AFTER_THE_REAL_PYAES = """
-import pyaes
-import pyaesng
-
-try:
-    pyaesng.install_as_pyaes()
-except RuntimeError:
-    print("refused")
-"""
-
 THIRD_PARTY_IMPORTS = """
 import sys
 import sysconfig
@@ -125,16 +95,6 @@ def test_the_version_list_agrees_with_the_version() -> None:
 
 def test_the_package_is_marked_as_typed() -> None:
     assert (Path(pyaesng.__file__).parent / "py.typed").is_file()
-
-
-def test_install_as_pyaes_makes_pyaes_imports_return_pyaesng() -> None:
-    result = run_python(INSTALL_AS_PYAES)
-    assert result.returncode == 0, result.stderr
-
-
-def test_install_as_pyaes_refuses_once_the_real_pyaes_is_imported() -> None:
-    result = run_python(INSTALL_AFTER_THE_REAL_PYAES)
-    assert result.stdout == "refused\n", result.stderr
 
 
 def test_importing_pyaesng_loads_only_the_standard_library() -> None:
