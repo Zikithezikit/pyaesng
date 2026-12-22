@@ -1,20 +1,23 @@
-"""The AES block cipher and the ECB, CBC and CTR modes of operation.
+"""The AES block cipher and the ECB, CBC, CFB, OFB and CTR modes of operation.
 
 None of the modes notices when a ciphertext was changed. If that can happen, protect the ciphertext
 with a MAC and check it before decrypting.
 """
 
-from typing import List, Optional, Protocol, Sequence
+from typing import Dict, List, Optional, Protocol, Sequence
 
-from ._engine import COUNTER_LIMIT, Engine, xor_bytes
+from ._engine import COUNTER_LIMIT, LARGEST_BATCH, Engine, xor_bytes
 from ._schedule import BLOCK_BYTES, Key
 from .util import _Bufferable, to_bufferable
 
 __all__ = [
     "AES",
     "AESModeOfOperationCBC",
+    "AESModeOfOperationCFB",
     "AESModeOfOperationCTR",
     "AESModeOfOperationECB",
+    "AESModeOfOperationOFB",
+    "AESModesOfOperation",
     "Counter",
 ]
 
@@ -26,6 +29,10 @@ _MISSING_COUNTER = (
     "CTR needs a counter or iv. pyaes silently used Counter(1); "
     "pass counter=Counter(1) to read data encrypted that way."
 )
+
+# CFB decryption needs a register of 16 bytes for every segment, which may be a single byte. This
+# many segments at a time keep the memory in bounds and fill the largest batch.
+_CFB_WINDOW = LARGEST_BATCH
 
 
 class _CounterLike(Protocol):
@@ -127,6 +134,12 @@ class AESStreamModeOfOperation(AESBlockModeOfOperation):
     """Base class of the modes that take data of any length."""
 
 
+class AESSegmentModeOfOperation(AESStreamModeOfOperation):
+    """Base class of the modes that take whole segments of ``segment_bytes`` bytes."""
+
+    segment_bytes = BLOCK_BYTES
+
+
 class AESModeOfOperationECB(AESBlockModeOfOperation):
     """Electronic codebook, SP 800-38A section 6.1.
 
@@ -204,6 +217,80 @@ class AESModeOfOperationCBC(AESBlockModeOfOperation):
         return xor_bytes(self._aes._engine.decrypt_blocks(blocks), previous)
 
 
+class AESModeOfOperationCFB(AESSegmentModeOfOperation):
+    """Cipher feedback, SP 800-38A section 6.3, with segments of whole bytes.
+
+    A call takes any number of whole segments and continues where the last one stopped.
+
+    Args:
+        key: 16, 24 or 32 bytes.
+        iv: 16 bytes, new and unpredictable for every message.
+        segment_size: Bytes per segment, from 1 to 16. 0 means 1, as in pyaes. Encryption runs the
+            cipher once per segment, so 16 is the fastest.
+
+    Raises:
+        ValueError: The key, the IV or the segment has another size.
+    """
+
+    name = "Cipher Feedback (CFB)"
+
+    def __init__(self, key: Key, iv: _Bufferable, segment_size: int = 1) -> None:
+        self._shift_register = _checked_iv(iv)
+        # pyaes takes 0 for 1.
+        self.segment_bytes = segment_size or 1
+        if not 1 <= self.segment_bytes <= BLOCK_BYTES:
+            raise ValueError("segment_size must be from 1 to 16 bytes")
+        super().__init__(key)
+
+    def encrypt(self, plaintext: _Bufferable) -> bytes:
+        """Encrypt whole segments.
+
+        Raises:
+            ValueError: ``plaintext`` is not a multiple of the segment size.
+        """
+        data = to_bufferable(plaintext)
+        size = self.segment_bytes
+        if len(data) % size:
+            raise ValueError("plaintext block must be a multiple of segment_size")
+        encrypt_block = self._aes._engine.encrypt_block
+        register = self._shift_register
+        ciphertext = []
+        for start in range(0, len(data), size):
+            segment = xor_bytes(data[start : start + size], encrypt_block(register)[:size])
+            register = register[size:] + segment
+            ciphertext.append(segment)
+        self._shift_register = register
+        return b"".join(ciphertext)
+
+    def decrypt(self, ciphertext: _Bufferable) -> bytes:
+        """Decrypt whole segments.
+
+        Raises:
+            ValueError: ``ciphertext`` is not a multiple of the segment size.
+        """
+        data = to_bufferable(ciphertext)
+        size = self.segment_bytes
+        if len(data) % size:
+            raise ValueError("ciphertext block must be a multiple of segment_size")
+        # Every shift register is 16 bytes of the IV followed by the ciphertext. They are known in
+        # advance, so the cipher can take many of them in one call.
+        history = self._shift_register + data
+        plaintext = []
+        for window in range(0, len(data), size * _CFB_WINDOW):
+            segments = data[window : window + size * _CFB_WINDOW]
+            registers = [
+                history[start : start + BLOCK_BYTES]
+                for start in range(window, window + len(segments), size)
+            ]
+            encrypted = self._aes._engine.encrypt_blocks(b"".join(registers))
+            keystream = b"".join(
+                [encrypted[start : start + size] for start in range(0, len(encrypted), BLOCK_BYTES)]
+            )
+            plaintext.append(xor_bytes(segments, keystream))
+        self._shift_register = history[-BLOCK_BYTES:]
+        return b"".join(plaintext)
+
+
 class _KeystreamMode(AESStreamModeOfOperation):
     """A mode that XORs data with keystream and keeps what a call leaves over for the next one."""
 
@@ -223,6 +310,36 @@ class _KeystreamMode(AESStreamModeOfOperation):
 
     def _add_keystream(self, blocks: int) -> None:
         raise NotImplementedError
+
+
+class AESModeOfOperationOFB(_KeystreamMode):
+    """Output feedback, SP 800-38A section 6.4.
+
+    A call takes data of any length and continues where the last one stopped.
+
+    Args:
+        key: 16, 24 or 32 bytes.
+        iv: 16 bytes, new for every message.
+
+    Raises:
+        ValueError: There is no IV, or the key or the IV has another size.
+    """
+
+    name = "Output Feedback (OFB)"
+
+    def __init__(self, key: Key, iv: Optional[_Bufferable] = None) -> None:
+        if iv is None:
+            raise ValueError(_MISSING_IV.format("OFB"))
+        self._last_output_block = _checked_iv(iv)
+        super().__init__(key)
+
+    def decrypt(self, ciphertext: _Bufferable) -> bytes:
+        """Decrypt data of any length, which is the same operation as ``encrypt``."""
+        return self.encrypt(ciphertext)
+
+    def _add_keystream(self, blocks: int) -> None:
+        self._keystream += self._aes._engine.ofb_keystream(self._last_output_block, blocks)
+        self._last_output_block = self._keystream[-BLOCK_BYTES:]
 
 
 class AESModeOfOperationCTR(_KeystreamMode):
@@ -293,6 +410,15 @@ class AESModeOfOperationCTR(_KeystreamMode):
         finally:
             # A counter may raise when it runs out. The blocks it gave until then are used up.
             self._keystream += self._aes._engine.encrypt_blocks(b"".join(counter_blocks))
+
+
+AESModesOfOperation: Dict[str, type] = {
+    "ctr": AESModeOfOperationCTR,
+    "cbc": AESModeOfOperationCBC,
+    "cfb": AESModeOfOperationCFB,
+    "ecb": AESModeOfOperationECB,
+    "ofb": AESModeOfOperationOFB,
+}
 
 
 def _checked_iv(iv: _Bufferable) -> bytes:

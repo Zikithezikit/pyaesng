@@ -13,7 +13,8 @@ KEY_SIZES = (16, 24, 32)
 KEY = bytes(range(16))
 IV = bytes(range(0xF0, 0x100))
 COUNTER_START = 5
-MODE_NAMES = ("ECB", "CBC", "CTR")
+CFB_SEGMENT_BYTES = 4
+MODE_NAMES = ("ECB", "CBC", "CFB", "OFB", "CTR")
 
 
 def random_bytes(rng: random.Random, size: int) -> bytes:
@@ -40,4 +41,6 @@ def make_mode(library: ModuleType, name: str, iv: Any = IV) -> Any:
         return mode(KEY)
     if name == "CTR":
         return mode(KEY, library.Counter(COUNTER_START))
+    if name == "CFB":
+        return mode(KEY, iv, CFB_SEGMENT_BYTES)
     return mode(KEY, iv)

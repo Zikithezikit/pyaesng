@@ -11,12 +11,14 @@ from itertools import repeat
 from typing import Dict, Iterator, List, Tuple
 
 from ._bitslice import Bitslice
-from ._rounds import CBC_ENCRYPT, CTR_KEYSTREAM, DECRYPT_BLOCK, ENCRYPT_BLOCK
+from ._rounds import CBC_ENCRYPT, CTR_KEYSTREAM, DECRYPT_BLOCK, ENCRYPT_BLOCK, OFB_KEYSTREAM
 from ._schedule import BLOCK_BYTES, BLOCK_WORDS, Key, Words, expand_key, invert_schedule
+
+LARGEST_BATCH = 1024
 
 # PyPy compiles the table rounds to machine code, which beats its big integers several times
 # over, so nothing is bitsliced there.
-LANES: Tuple[int, ...] = () if sys.implementation.name == "pypy" else (1024, 256, 64)
+LANES: Tuple[int, ...] = () if sys.implementation.name == "pypy" else (LARGEST_BATCH, 256, 64)
 
 COUNTER_LIMIT = 1 << 8 * BLOCK_BYTES
 
@@ -78,6 +80,10 @@ class Engine:
     def cbc_encrypt(self, data: bytes, iv: bytes) -> bytes:
         """Encrypt in CBC mode. The last block of the result is the next ``iv``."""
         return CBC_ENCRYPT[self._rounds](data, self._words, iv)
+
+    def ofb_keystream(self, iv: bytes, blocks: int) -> bytes:
+        """Return keystream for OFB mode. Its last block is the next ``iv``."""
+        return OFB_KEYSTREAM[self._rounds](iv, self._words, blocks)
 
     def ctr_keystream(self, start: int, blocks: int) -> bytes:
         """Encrypt the counter blocks ``start``, ``start + 1`` and so on, modulo 2**128."""

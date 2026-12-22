@@ -3,16 +3,22 @@
 from .aes import (
     AES,
     AESModeOfOperationCBC,
+    AESModeOfOperationCFB,
     AESModeOfOperationCTR,
     AESModeOfOperationECB,
+    AESModeOfOperationOFB,
+    AESModesOfOperation,
     Counter,
 )
 
 __all__ = [
     "AES",
     "AESModeOfOperationCBC",
+    "AESModeOfOperationCFB",
     "AESModeOfOperationCTR",
     "AESModeOfOperationECB",
+    "AESModeOfOperationOFB",
+    "AESModesOfOperation",
     "Counter",
 ]
 
