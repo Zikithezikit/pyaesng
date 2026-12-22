@@ -44,6 +44,7 @@ packages = ["src/pyaesng"]
 # An allow-list: whatever else lies in a checkout stays out of the sdist.
 [tool.hatch.build.targets.sdist]
 only-include = [
+    "benchmarks",
     "scripts",
     "src",
     "tests",
@@ -64,7 +65,7 @@ filterwarnings = [
 ]
 
 [tool.mypy]
-files = ["src/pyaesng", "tests", "tools"]
+files = ["src/pyaesng", "tests", "tools", "benchmarks"]
 mypy_path = "src"
 strict = true
 exclude = ["tests/upstream/"]
@@ -115,3 +116,4 @@ convention = "google"
 "tests/test_parity.py" = ["PLR0913", "PLR0917"]
 # Command-line scripts are not importable packages, and the module docstring says what they do.
 "tools/**" = ["D1", "INP001"]
+"benchmarks/**" = ["D1", "INP001", "T201"]
