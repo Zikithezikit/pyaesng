@@ -10,9 +10,19 @@ from .aes import (
     AESModesOfOperation,
     Counter,
 )
+from .blockfeeder import (
+    PADDING_DEFAULT,
+    PADDING_NONE,
+    Decrypter,
+    Encrypter,
+    decrypt_stream,
+    encrypt_stream,
+)
 
 __all__ = [
     "AES",
+    "PADDING_DEFAULT",
+    "PADDING_NONE",
     "AESModeOfOperationCBC",
     "AESModeOfOperationCFB",
     "AESModeOfOperationCTR",
@@ -20,6 +30,10 @@ __all__ = [
     "AESModeOfOperationOFB",
     "AESModesOfOperation",
     "Counter",
+    "Decrypter",
+    "Encrypter",
+    "decrypt_stream",
+    "encrypt_stream",
 ]
 
 __version__ = "0.1.0"
