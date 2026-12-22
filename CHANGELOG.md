@@ -1,0 +1,51 @@
+# Changelog
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## 0.1.0 - unreleased
+
+The first release. It covers the whole API of pyaes 1.6.1 under the same names,
+and every valid pyaes call returns the same bytes, apart from the changes below.
+
+### Added
+
+- `pyaesng.aes`, `pyaesng.blockfeeder` and `pyaesng.util` with the classes,
+  functions and constants of pyaes: `AES`, `Counter`, the ECB, CBC, CFB, OFB
+  and CTR modes, `AESModesOfOperation`, `Encrypter`, `Decrypter`,
+  `encrypt_stream`, `decrypt_stream` and the PKCS#7 padding helpers.
+- `install_as_pyaes()` makes `import pyaes` and its submodules return
+  pyaesng, for libraries that import pyaes themselves. It raises
+  `RuntimeError` if the real pyaes is already imported.
+- ECB and CBC take any positive multiple of 16 bytes per call.
+- Data and IVs can be `bytearray` or `memoryview`.
+- `AESModeOfOperationCTR(key, iv=iv)` takes the first counter block as 16
+  bytes.
+- Type hints, with a `py.typed` marker.
+
+### Changed
+
+- CTR without a counter raises `ValueError` at the first `encrypt` or
+  `decrypt`. pyaes used `Counter(1)`; pass `counter=Counter(1)` to read data
+  encrypted that way.
+- CBC and OFB without an IV raise `ValueError` in the constructor. pyaes used
+  16 zero bytes; pass `iv=bytes(16)` to read data encrypted that way.
+- `strip_PKCS7_padding` and the decrypting feeders raise
+  `ValueError("invalid padding byte")` when the last byte is 0 or the padding
+  bytes do not match. pyaes returned empty or cut data.
+- A CFB `segment_size` above 16 or below 0 raises `ValueError` in the
+  constructor. pyaes dropped data.
+- A value that is not a byte raises `ValueError`: a character above 255 in a
+  `str` for ECB or CBC or in an IV, or a value outside 0 to 255 in a block
+  for `AES.encrypt`. pyaes encrypted something else.
+- The errors pyaes raised as a bare `Exception` are `ValueError` with the same
+  text.
+- `append_PKCS7_padding` returns `bytes` for a `bytearray`.
+- `blockfeeder.BLOCK_SIZE`, the chunk size of `encrypt_stream` and
+  `decrypt_stream`, is 65536 instead of 8192. The output does not change.
+
+### Removed
+
+- The lookup tables on the `AES` class (`AES.S`, `AES.T1` and so on) and the
+  private attributes, except `_aes` on the modes and `_counter` on CTR mode and
+  `Counter`.
