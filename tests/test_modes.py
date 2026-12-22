@@ -17,7 +17,8 @@ from pyaesng import (
     AESModeOfOperationOFB,
     Counter,
 )
-from pyaesng.aes import _CFB_WINDOW, AESBlockModeOfOperation
+from pyaesng._engine import _CFB_WINDOW
+from pyaesng.aes import AESBlockModeOfOperation
 from support import BLOCK_BYTES, CFB_SEGMENT_BYTES, IV, KEY, MODE_NAMES, make_mode, seeded_bytes
 
 MESSAGE_BYTES = 5000

@@ -26,6 +26,10 @@ _PADDED_FROM = 28
 
 COUNTER_LIMIT = 1 << 8 * BLOCK_BYTES
 
+# CFB decryption needs a register of 16 bytes for every segment, which may be a single byte. This
+# many segments at a time keep the memory in bounds and fill the largest batch.
+_CFB_WINDOW = LARGEST_BATCH
+
 # For each batch size, blocks that all hold 1, and blocks that count up from 0.
 _COUNTER_STEPS = {
     lanes: (
@@ -85,6 +89,50 @@ class Engine:
         """Encrypt in CBC mode. The last block of the result is the next ``iv``."""
         return CBC_ENCRYPT[self._rounds](data, self._words, iv)
 
+    def cbc_decrypt(self, data: bytes, iv: bytes) -> bytes:
+        """Decrypt in CBC mode. The last block of ``iv + data`` is the next ``iv``."""
+        return xor_bytes(self.decrypt_blocks(data), (iv + data)[: len(data)])
+
+    def cfb_encrypt(self, data: bytes, register: bytes, segment_bytes: int) -> bytes:
+        """Encrypt whole segments in CFB mode, SP 800-38A section 6.3.
+
+        ``register`` is the input block of the first segment. The last 16 bytes of ``register`` and
+        the result are the next one.
+        """
+        ciphertext = []
+        for start in range(0, len(data), segment_bytes):
+            segment = xor_bytes(
+                data[start : start + segment_bytes], self.encrypt_block(register)[:segment_bytes]
+            )
+            register = register[segment_bytes:] + segment
+            ciphertext.append(segment)
+        return b"".join(ciphertext)
+
+    def cfb_decrypt(self, data: bytes, register: bytes, segment_bytes: int) -> bytes:
+        """Decrypt whole segments in CFB mode, SP 800-38A section 6.3.
+
+        The last 16 bytes of ``register + data`` are the next register.
+        """
+        # Every input block is a stretch of the register followed by the ciphertext. They are known
+        # in advance, so the cipher can take many of them in one call.
+        history = register + data
+        plaintext = []
+        for window in range(0, len(data), segment_bytes * _CFB_WINDOW):
+            segments = data[window : window + segment_bytes * _CFB_WINDOW]
+            registers = [
+                history[start : start + BLOCK_BYTES]
+                for start in range(window, window + len(segments), segment_bytes)
+            ]
+            encrypted = self.encrypt_blocks(b"".join(registers))
+            keystream = b"".join(
+                [
+                    encrypted[start : start + segment_bytes]
+                    for start in range(0, len(encrypted), BLOCK_BYTES)
+                ]
+            )
+            plaintext.append(xor_bytes(segments, keystream))
+        return b"".join(plaintext)
+
     def ofb_keystream(self, iv: bytes, blocks: int) -> bytes:
         """Return keystream for OFB mode. Its last block is the next ``iv``."""
         return OFB_KEYSTREAM[self._rounds](iv, self._words, blocks)
@@ -119,6 +167,26 @@ class Engine:
         return batches, [
             data[offset : offset + BLOCK_BYTES] for offset in range(start, len(data), BLOCK_BYTES)
         ]
+
+
+class KeystreamMode:
+    """A mode that XORs data with keystream and keeps what a call leaves over for the next one.
+
+    A subclass appends ``blocks`` blocks of keystream to ``_keystream`` in ``_add_keystream``.
+    """
+
+    _keystream = b""
+
+    def _xor_keystream(self, data: bytes) -> bytes:
+        missing = len(data) - len(self._keystream)
+        if missing > 0:
+            self._add_keystream((missing + BLOCK_BYTES - 1) // BLOCK_BYTES)
+        output = xor_bytes(data, self._keystream[: len(data)])
+        self._keystream = self._keystream[len(data) :]
+        return output
+
+    def _add_keystream(self, blocks: int) -> None:
+        raise NotImplementedError
 
 
 def _batch_sizes(blocks: int) -> Iterator[int]:
