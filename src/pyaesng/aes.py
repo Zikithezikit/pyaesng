@@ -1,6 +1,6 @@
-"""The AES block cipher and the CTR mode of operation.
+"""The AES block cipher and the ECB, CBC and CTR modes of operation.
 
-The mode does not notice when a ciphertext was changed. If that can happen, protect the ciphertext
+None of the modes notices when a ciphertext was changed. If that can happen, protect the ciphertext
 with a MAC and check it before decrypting.
 """
 
@@ -12,10 +12,16 @@ from .util import _Bufferable, to_bufferable
 
 __all__ = [
     "AES",
+    "AESModeOfOperationCBC",
     "AESModeOfOperationCTR",
+    "AESModeOfOperationECB",
     "Counter",
 ]
 
+_MISSING_IV = (
+    "{} needs a 16-byte iv. pyaes silently used zeros; "
+    "pass iv=bytes(16) to read data encrypted that way."
+)
 _MISSING_COUNTER = (
     "CTR needs a counter or iv. pyaes silently used Counter(1); "
     "pass counter=Counter(1) to read data encrypted that way."
@@ -121,6 +127,83 @@ class AESStreamModeOfOperation(AESBlockModeOfOperation):
     """Base class of the modes that take data of any length."""
 
 
+class AESModeOfOperationECB(AESBlockModeOfOperation):
+    """Electronic codebook, SP 800-38A section 6.1.
+
+    Every block is encrypted on its own, so equal blocks of plaintext give equal blocks of
+    ciphertext. A call takes any number of whole blocks.
+
+    Args:
+        key: 16, 24 or 32 bytes.
+
+    Raises:
+        ValueError: The key has another size.
+    """
+
+    name = "Electronic Codebook (ECB)"
+
+    def encrypt(self, plaintext: _Bufferable) -> bytes:
+        """Encrypt whole blocks.
+
+        Raises:
+            ValueError: ``plaintext`` is empty or not a multiple of 16 bytes.
+        """
+        return self._aes._engine.encrypt_blocks(_whole_blocks(plaintext, "plaintext"))
+
+    def decrypt(self, ciphertext: _Bufferable) -> bytes:
+        """Decrypt whole blocks.
+
+        Raises:
+            ValueError: ``ciphertext`` is empty or not a multiple of 16 bytes.
+        """
+        return self._aes._engine.decrypt_blocks(_whole_blocks(ciphertext, "ciphertext"))
+
+
+class AESModeOfOperationCBC(AESBlockModeOfOperation):
+    """Cipher block chaining, SP 800-38A section 6.2.
+
+    A call takes any number of whole blocks and continues where the last one stopped.
+
+    Args:
+        key: 16, 24 or 32 bytes.
+        iv: 16 bytes, new and unpredictable for every message.
+
+    Raises:
+        ValueError: There is no IV, or the key or the IV has another size.
+    """
+
+    name = "Cipher-Block Chaining (CBC)"
+
+    def __init__(self, key: Key, iv: Optional[_Bufferable] = None) -> None:
+        if iv is None:
+            raise ValueError(_MISSING_IV.format("CBC"))
+        self._last_cipherblock = _checked_iv(iv)
+        super().__init__(key)
+
+    def encrypt(self, plaintext: _Bufferable) -> bytes:
+        """Encrypt whole blocks.
+
+        Raises:
+            ValueError: ``plaintext`` is empty or not a multiple of 16 bytes.
+        """
+        ciphertext = self._aes._engine.cbc_encrypt(
+            _whole_blocks(plaintext, "plaintext"), self._last_cipherblock
+        )
+        self._last_cipherblock = ciphertext[-BLOCK_BYTES:]
+        return ciphertext
+
+    def decrypt(self, ciphertext: _Bufferable) -> bytes:
+        """Decrypt whole blocks.
+
+        Raises:
+            ValueError: ``ciphertext`` is empty or not a multiple of 16 bytes.
+        """
+        blocks = _whole_blocks(ciphertext, "ciphertext")
+        previous = self._last_cipherblock + blocks[:-BLOCK_BYTES]
+        self._last_cipherblock = blocks[-BLOCK_BYTES:]
+        return xor_bytes(self._aes._engine.decrypt_blocks(blocks), previous)
+
+
 class _KeystreamMode(AESStreamModeOfOperation):
     """A mode that XORs data with keystream and keeps what a call leaves over for the next one."""
 
@@ -217,6 +300,13 @@ def _checked_iv(iv: _Bufferable) -> bytes:
     if len(block) != BLOCK_BYTES:
         raise ValueError("initialization vector must be 16 bytes")
     return block
+
+
+def _whole_blocks(data: _Bufferable, name: str) -> bytes:
+    blocks = to_bufferable(data)
+    if not blocks or len(blocks) % BLOCK_BYTES:
+        raise ValueError(f"{name} block must be 16 bytes")
+    return blocks
 
 
 def _block(values: Sequence[int]) -> bytes:
