@@ -41,9 +41,12 @@ path = "src/pyaesng/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/pyaesng"]
+# hatchling writes 2.5 by default, which twine can only upload since 7.0.
+core-metadata-version = "2.4"
 
 # An allow-list: whatever else lies in a checkout stays out of the sdist.
 [tool.hatch.build.targets.sdist]
+core-metadata-version = "2.4"
 only-include = [
     "benchmarks",
     "scripts",
