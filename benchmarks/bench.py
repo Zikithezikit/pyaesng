@@ -3,20 +3,25 @@
     pip install -e . pyaes==1.6.1
     python benchmarks/bench.py
 
+With --chart it also draws the columns in the README and saves them as benchmarks/speed.svg.
+
 Before a row is timed, both libraries have to return the same bytes for it. The mode rows make a
 new mode object for every message, so they include the key setup. ECB and CBC of pyaes get 16 bytes
 per call, which is all they take.
 """
 
+import argparse
 import os
 import platform
 import timeit
+from pathlib import Path
 from types import ModuleType
 from typing import Callable, List, Tuple
 
 import pyaes
 
 import pyaesng
+from chart import Speeds, draw
 
 BLOCK_BYTES = 16
 AES_256_KEY_BYTES = 32
@@ -28,6 +33,7 @@ IGE_IV = os.urandom(2 * BLOCK_BYTES)
 COUNTER_START = int.from_bytes(os.urandom(BLOCK_BYTES), "big")
 PYAES_RUNS = 3
 PYAESNG_RUNS = 7
+CHART = Path(__file__).with_name("speed.svg")
 
 Operation = Callable[[ModuleType, bytes], bytes]
 
@@ -67,10 +73,6 @@ def ctr(library: ModuleType, data: bytes) -> bytes:
     return library.AESModeOfOperationCTR(KEY, library.Counter(COUNTER_START)).encrypt(data)  # type: ignore[no-any-return]
 
 
-def ecb_decrypt(library: ModuleType, data: bytes) -> bytes:
-    return in_blocks(library, library.AESModeOfOperationECB(KEY).decrypt, data)
-
-
 def cbc_decrypt(library: ModuleType, data: bytes) -> bytes:
     return in_blocks(library, library.AESModeOfOperationCBC(KEY, IV).decrypt, data)
 
@@ -79,17 +81,14 @@ def cbc_encrypt(library: ModuleType, data: bytes) -> bytes:
     return in_blocks(library, library.AESModeOfOperationCBC(KEY, IV).encrypt, data)
 
 
-ROWS: List[Tuple[str, Operation, int]] = [
-    ("AES.encrypt, one block per call", block_by_block, 16 * KB),
-    ("IGE encryption, Telethon's loop", ige_encrypt, 16 * KB),
-    ("CTR, 1 KB", ctr, KB),
-    ("CTR, 16 KB", ctr, 16 * KB),
-    ("CTR, 512 KB", ctr, 512 * KB),
-    ("ECB decryption, 16 KB", ecb_decrypt, 16 * KB),
-    ("ECB decryption, 512 KB", ecb_decrypt, 512 * KB),
-    ("CBC decryption, 16 KB", cbc_decrypt, 16 * KB),
-    ("CBC decryption, 512 KB", cbc_decrypt, 512 * KB),
-    ("CBC encryption, 16 KB", cbc_encrypt, 16 * KB),
+ROWS: List[Tuple[str, str, Operation, int]] = [
+    ("Telethon", "IGE loop", ige_encrypt, 16 * KB),
+    ("AES", "one block", block_by_block, 16 * KB),
+    ("CBC encrypt", "16 KB", cbc_encrypt, 16 * KB),
+    ("CTR", "1 KB", ctr, KB),
+    ("CTR", "16 KB", ctr, 16 * KB),
+    ("CBC decrypt", "512 KB", cbc_decrypt, 512 * KB),
+    ("CTR", "512 KB", ctr, 512 * KB),
 ]
 
 
@@ -101,17 +100,24 @@ def speed(operation: Operation, library: ModuleType, data: bytes, runs: int) -> 
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Compare the speed of pyaesng and pyaes.")
+    parser.add_argument("--chart", action="store_true", help=f"also draw {CHART.name}")
+    with_chart = parser.parse_args().chart
+    measured = []
     print(platform.python_implementation(), platform.python_version())
     print()
     print("| Operation | pyaes 1.6.1 | pyaesng | Gain |")
     print("| --- | ---: | ---: | ---: |")
-    for label, operation, size in ROWS:
+    for name, detail, operation, size in ROWS:
         data = os.urandom(size)
         if operation(pyaes, data) != operation(pyaesng, data):
-            raise SystemExit(f"{label}: pyaes and pyaesng return different bytes")
+            raise SystemExit(f"{name}, {detail}: pyaes and pyaesng return different bytes")
         old = speed(operation, pyaes, data, PYAES_RUNS)
         new = speed(operation, pyaesng, data, PYAESNG_RUNS)
-        print(f"| {label} | {old:.2f} MB/s | {new:.2f} MB/s | {new / old:.1f}x |")
+        measured.append(Speeds(name, detail, old, new))
+        print(f"| {name}, {detail} | {old:.2f} MB/s | {new:.2f} MB/s | {new / old:.1f}x |")
+    if with_chart:
+        CHART.write_text(draw(measured), encoding="utf-8")
 
 
 if __name__ == "__main__":
