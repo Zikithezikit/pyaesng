@@ -9,6 +9,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - A CTR or OFB call that is interrupted, for example by Ctrl-C, can't make the
   next call on the same object use keystream twice any more.
+- CFB encryption with segments of one byte, the default in pyaes, takes 2 bytes
+  of memory for every byte of data and not over 100.
 
 ## 0.2.1 - 2026-12-23
 

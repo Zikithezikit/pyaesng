@@ -107,14 +107,15 @@ class Engine:
         ``register`` is the input block of the first segment. The last 16 bytes of ``register`` and
         the result are the next one.
         """
-        ciphertext = []
+        # A list of segments would take 100 bytes and more for each, which may be a single byte.
+        ciphertext = bytearray()
         for start in range(0, len(data), segment_bytes):
             segment = xor_bytes(
                 data[start : start + segment_bytes], self.encrypt_block(register)[:segment_bytes]
             )
             register = register[segment_bytes:] + segment
-            ciphertext.append(segment)
-        return b"".join(ciphertext)
+            ciphertext += segment
+        return bytes(ciphertext)
 
     def cfb_decrypt(self, data: bytes, register: bytes, segment_bytes: int) -> bytes:
         """Decrypt whole segments in CFB mode, SP 800-38A section 6.3.
