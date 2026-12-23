@@ -317,6 +317,16 @@ def test_a_wrong_padding_leaves_no_secrets_in_the_traceback(
         assert not isinstance(value, bytes) or decrypted[-BLOCK_BYTES:] not in value
 
 
+@pytest.mark.parametrize("last_byte", [0, 0xA7])
+def test_a_wrong_padding_in_a_feeder_of_pyaes_leaves_no_secrets_either(last_byte: int) -> None:
+    decrypted = DATA[:-1] + bytes([last_byte])
+    decrypter = pyaesng.Decrypter(pyaesng.AESModeOfOperationCBC(KEY, IV))
+    decrypter.feed(cbc_ciphertext(decrypted))
+    for value in local_values(decrypter.feed):
+        assert value not in (KEY, last_byte)
+        assert not isinstance(value, bytes) or decrypted[-BLOCK_BYTES:] not in value
+
+
 def test_a_wrong_tag_leaves_no_secrets_in_the_traceback() -> None:
     first_counter_block = SEALED[:GCM_NONCE_BYTES] + b"\0\0\0\1"
     secrets = [

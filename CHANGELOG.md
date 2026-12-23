@@ -11,6 +11,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   next call on the same object use keystream twice any more.
 - CFB encryption with segments of one byte, the default in pyaes, takes 2 bytes
   of memory for every byte of data and not over 100.
+- Decrypted data with a wrong padding no longer shows up in the traceback of
+  `strip_PKCS7_padding` and the feeders, for tools that log local variables.
 
 ## 0.2.1 - 2026-12-23
 

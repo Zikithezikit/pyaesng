@@ -306,7 +306,11 @@ def test_a_rejected_message_leaves_nothing_in_the_traceback_that_helps_to_forge(
     sealed = aead.AESGCM(KEY).encrypt(nonce, MESSAGE, AAD)
     counter = first_counter(KEY, nonce)
     first_block = counter.to_bytes(BLOCK_BYTES, "big")
-    secrets = [sealed[-TAG_BYTES:], counter, first_block, reference_ecb(KEY, first_block)]
+    tag = sealed[-TAG_BYTES:]
+    tag_mask = reference_ecb(KEY, first_block)
+    digest = bytes(left ^ right for left, right in zip(tag, tag_mask))
+    blocks = [tag, first_block, tag_mask, digest, reference_ecb(KEY, bytes(BLOCK_BYTES))]
+    secrets = [*blocks, *[int.from_bytes(block, "big") for block in blocks]]
     with pytest.raises(InvalidTag) as raised:
         AESGCM(KEY).decrypt(nonce, flip_bit(sealed, -1), AAD)
     for entry in raised.traceback[1:]:
