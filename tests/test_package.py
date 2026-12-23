@@ -10,7 +10,7 @@ import pytest
 
 import pyaesng
 from pyaesng import blockfeeder
-from support import run_python
+from support import exactly, run_python
 
 MODE_CLASSES = [
     "AESModeOfOperationECB",
@@ -116,6 +116,16 @@ def test_importing_pyaesng_loads_only_the_standard_library() -> None:
     result = run_python("-c", THIRD_PARTY_IMPORTS)
     assert result.returncode == 0, result.stderr
     assert result.stdout == ""
+
+
+def test_the_errors_in_the_readme_are_the_real_ones() -> None:
+    examples = re.findall(r"^(pyaesng\..*)\n(\w+): (.*)$", README.read_text(), re.MULTILINE)
+    assert examples
+    key = pyaesng.generate_key()
+    names = {"pyaesng": pyaesng, "key": key, "sealed": pyaesng.encrypt(b"attack at dawn", key)}
+    for call, error, message in examples:
+        with pytest.raises(getattr(pyaesng, error), match=exactly(message)):
+            eval(call, names)  # noqa: S307 -- our own README
 
 
 def python_samples(page: Path) -> List[str]:

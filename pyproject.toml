@@ -4,13 +4,13 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pyaesng"
-description = "Fast, maintained pure-Python replacement for pyaes"
+description = "AES-GCM, CBC, CTR and IGE in pure Python, and a fast replacement for pyaes"
 readme = "README.md"
 requires-python = ">=3.8"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Yoav Haimov", email = "haimovyoav.work@gmail.com" }]
-keywords = ["pyaes", "aes", "cbc", "ctr", "cryptography", "encryption", "pure-python"]
+keywords = ["pyaes", "aes", "aes-gcm", "cbc", "ctr", "ige", "cryptography", "encryption", "pure-python"]
 classifiers = [
     "Intended Audience :: Developers",
     "Operating System :: OS Independent",

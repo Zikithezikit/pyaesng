@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-AES in pure Python. Same names and same output as [pyaes](https://pypi.org/project/pyaes/), just a lot faster.
+AES in pure Python. Same names and same output as [pyaes](https://pypi.org/project/pyaes/), just a lot faster, plus a simpler API for new code.
 
 ![Columns that compare the speed of pyaes and pyaesng](https://raw.githubusercontent.com/Zikithezikit/pyaesng/main/benchmarks/speed.svg)
 
@@ -15,35 +15,56 @@ pip install pyaesng
 
 Python 3.8 and newer, PyPy too. No dependencies.
 
-## Switch from pyaes
+## Encrypt a message
 
-Replace `pyaes` with `pyaesng` in your code. That's it.
+```python
+import pyaesng
+
+key = pyaesng.generate_key()
+sealed = pyaesng.encrypt(b"attack at dawn", key)
+message = pyaesng.decrypt(sealed, key)  # b"attack at dawn"
+```
+
+`encrypt` takes a new random nonce every time, and `decrypt` notices any change to the data. The result is AES-GCM that other libraries can read: 12 bytes of nonce, the ciphertext, 16 bytes of tag.
+
+## Errors that say what to do
+
+```text
+pyaesng.encrypt("attack at dawn", key)
+InvalidTypeError: data must be bytes, not str. Use text.encode()
+
+pyaesng.encrypt(b"attack at dawn", key.hex())
+InvalidTypeError: key must be bytes, not str. It looks like hex, use bytes.fromhex(key)
+
+pyaesng.decrypt(sealed[:-1], key)
+InvalidTag: wrong key, or the data was changed
+```
+
+`except pyaesng.AESError` catches them all.
+
+## Other formats
 
 ```python
 import os
 
 import pyaesng
 
-key = os.urandom(32)
-iv = os.urandom(16)
-message = b"a message of any length"
-
-encrypter = pyaesng.Encrypter(pyaesng.AESModeOfOperationCBC(key, iv))
-ciphertext = encrypter.feed(message) + encrypter.feed()
-
-# Decrypting needs a new mode object.
-decrypter = pyaesng.Decrypter(pyaesng.AESModeOfOperationCBC(key, iv))
-assert decrypter.feed(ciphertext) + decrypter.feed() == message
+key, iv = pyaesng.generate_key(), os.urandom(16)
+ciphertext = pyaesng.encrypt_cbc(b"attack at dawn", key, iv)
+message = pyaesng.decrypt_cbc(ciphertext, key, iv)  # b"attack at dawn"
 ```
 
-## What's different
+- `encrypt_ctr` works the same way. `encrypt_ige` is for Telegram and takes whole blocks.
+- `CBC`, `CTR`, `CFB`, `OFB` and `ECB` take data in pieces.
+- `AESGCM` takes your own nonce, as in cryptography.
 
-pyaes loses data in some cases and says nothing. pyaesng raises a `ValueError`:
+Of these, only `AESGCM` notices changed data. With the others, check a MAC before you decrypt something that came from outside.
 
-- the last byte of the padding is 0
-- CFB segments above 16 bytes
+## Switch from pyaes
 
-CTR without a counter and CBC or OFB without an IV work as in pyaes, with a `RuntimeWarning`, because that is only safe for one message per key. The [changelog](https://github.com/Zikithezikit/pyaesng/blob/main/CHANGELOG.md) has the full list.
+Replace the word `pyaes` with `pyaesng` in your code. That's it.
+
+The old names do what they do in pyaes, and warn once that they are deprecated. The [migration guide](https://github.com/Zikithezikit/pyaesng/blob/main/docs/migration.md) shows what to write instead and how to turn the warning off.
 
 ## Good to know
 
