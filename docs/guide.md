@@ -49,7 +49,9 @@ except pyaesng.InvalidTag as error:
     print("can't read this:", error)
 ```
 
-The others are mistakes in the code, and their messages say how to fix them:
+`CBC`, `ECB` and `decrypt_ige` take whole blocks. There, data that was cut short is an `InvalidInputError`.
+
+Everything else is a mistake in the code, and the message says how to fix it:
 
 ```text
 pyaesng.encrypt("attack at dawn", key)
@@ -103,6 +105,7 @@ print(pyaesng.decrypt_ctr(ciphertext, key, iv))  # b'attack at dawn'
 ```
 
 - An object either encrypts or decrypts. Make a second one for the other direction. Only `ECB` does both.
+- An object remembers where it is in the message, so use it in one thread only, and not on both sides of a fork. Otherwise the same keystream can be used twice, and that gives the data away.
 - `CBC` and `ECB` take whole blocks of 16 bytes. `pad` fills up the last one and `unpad` undoes that. The [migration guide](migration.md#cbc-files-in-pieces) has the code for CBC files.
 - `CFB` needs `segment_bytes`. It's 16 for OpenSSL's `cfb` and 1 for its `cfb8`, which is also what pyaes does.
 

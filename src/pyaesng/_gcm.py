@@ -73,7 +73,8 @@ class AESGCM(Cipher):
         """Encrypt data and add a tag, section 7.1.
 
         Args:
-            nonce: New for every message, 8 to 128 bytes, best 12.
+            nonce: New for every message, 8 to 128 bytes. A random one needs 12 or more, and then a
+                key is good for at most 2**32 messages, SP 800-38D sections 8.2 and 8.3.
             data: The plaintext.
             associated_data: What the tag should cover without being encrypted, or ``None``.
 
@@ -195,7 +196,7 @@ def encrypt(data: Buffer, key: Buffer) -> bytes:
     section 8.3.
 
     Args:
-        data: The message, of any length.
+        data: The message, at most 2**36 - 32 bytes.
         key: 16, 24 or 32 random bytes, best from ``generate_key``.
 
     Returns:
@@ -203,6 +204,7 @@ def encrypt(data: Buffer, key: Buffer) -> bytes:
 
     Raises:
         InvalidKeyError: The key has another size, or it is hex that has to be decoded first.
+        InvalidInputError: ``data`` is longer.
     """
     cipher = AESGCM(checked_random_key(key))
     nonce = os.urandom(_USUAL_NONCE_BYTES)
