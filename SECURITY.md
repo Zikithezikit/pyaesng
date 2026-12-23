@@ -24,13 +24,14 @@ with the fix, and credits you if you want.
 ## Scope
 
 In scope: the published `pyaesng` package and everything under `src/`. That
-covers output that differs from FIPS 197 or SP 800-38A, output that differs
-from pyaes 1.6.1 outside the changes listed in the changelog, key bytes,
-plaintext or keystream that end up in an exception or a `repr`, input that
-crashes or hangs the package, and the build and release pipeline.
+covers output that differs from FIPS 197, SP 800-38A or SP 800-38D, a forged
+AES-GCM message that is accepted, output that differs from pyaes 1.6.1 outside
+the changes listed in the changelog, key bytes, plaintext or keystream that
+end up in an exception or a `repr`, input that crashes or hangs the package,
+and the build and release pipeline.
 
 Out of scope: timing and cache side channels, which the README documents as a
-known limit of AES in pure Python; the missing integrity of the modes pyaes
-defines (CBC, CTR, CFB, OFB and ECB do not detect changed ciphertext); misuse
+known limit of AES in pure Python; the missing integrity of every mode but GCM
+(CBC, CTR, CFB, OFB and ECB do not detect changed ciphertext); misuse
 such as a reused IV or counter, or one mode object used for both directions;
 and bugs in pyaes itself or in software that imports pyaesng.
