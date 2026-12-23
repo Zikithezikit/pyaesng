@@ -49,6 +49,7 @@ core-metadata-version = "2.4"
 core-metadata-version = "2.4"
 only-include = [
     "benchmarks",
+    "docs/migration.md",
     "scripts",
     "src",
     "tests",
@@ -68,6 +69,8 @@ filterwarnings = [
     "error",
     # cryptography says this at import on 3.8, which the tests still cover.
     "ignore:Python 3.8 is no longer supported",
+    # Most tests are about the pyaes names.
+    "ignore::pyaesng.PyaesDeprecationWarning",
 ]
 
 [tool.mypy]

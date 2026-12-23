@@ -3,7 +3,7 @@ import re
 from importlib import metadata
 from pathlib import Path
 from types import ModuleType
-from typing import Callable, Set
+from typing import Callable, List, Set
 
 import pyaes
 import pytest
@@ -21,7 +21,35 @@ MODE_CLASSES = [
 ]
 # For its own use, not part of its API.
 IMPORTS_OF_PYAES = {"copy", "struct", "xrange"}
-README = Path(__file__).parent.parent / "README.md"
+ROOT = Path(__file__).parent.parent
+README = ROOT / "README.md"
+GUIDE = ROOT / "docs" / "migration.md"
+
+SHORT_READS = """
+import io
+import random
+import sys
+
+sys.path.insert(0, sys.argv[1])
+from recipe import decrypt_file, encrypt_file, iv, key
+
+import pyaesng
+
+
+class ShortReads(io.BytesIO):
+    def read(self, size=-1):
+        return super().read(random.randint(1, 50))
+
+
+random.seed(7)
+for size in (0, 1, 15, 16, 17, 1000):
+    data = random.getrandbits(8 * size + 8).to_bytes(size + 1, "big")[:size]
+    encrypted, decrypted = io.BytesIO(), io.BytesIO()
+    encrypt_file(ShortReads(data), encrypted, key, iv)
+    assert encrypted.getvalue() == pyaesng.encrypt_cbc(data, key, iv)
+    decrypt_file(ShortReads(encrypted.getvalue()), decrypted, key, iv)
+    assert decrypted.getvalue() == data
+"""
 
 THIRD_PARTY_IMPORTS = """
 import sys
@@ -90,9 +118,21 @@ def test_importing_pyaesng_loads_only_the_standard_library() -> None:
     assert result.stdout == ""
 
 
-def test_the_samples_in_the_readme_run_as_they_are() -> None:
-    samples = re.findall(r"```python\n(.*?)```", README.read_text(encoding="utf-8"), re.DOTALL)
+def python_samples(page: Path) -> List[str]:
+    samples: List[str] = re.findall(r"```python\n(.*?)```", page.read_text(), re.DOTALL)
     assert samples
-    for sample in samples:
+    return samples
+
+
+@pytest.mark.parametrize("page", [README, GUIDE], ids=lambda page: page.name)
+def test_the_samples_run_as_they_are(page: Path) -> None:
+    for sample in python_samples(page):
         result = run_python("-c", sample)
         assert result.returncode == 0, result.stderr
+
+
+def test_the_file_recipe_of_the_guide_copes_with_short_reads(tmp_path: Path) -> None:
+    recipe = next(sample for sample in python_samples(GUIDE) if "def encrypt_file" in sample)
+    (tmp_path / "recipe.py").write_text(recipe)
+    result = run_python("-c", SHORT_READS, str(tmp_path))
+    assert result.returncode == 0, result.stderr

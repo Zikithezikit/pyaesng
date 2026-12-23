@@ -1,4 +1,8 @@
-"""AES in pure Python, a faster replacement for pyaes with the same names and the same output."""
+"""AES in pure Python.
+
+``encrypt`` and ``decrypt`` are the ones to start with. The names of pyaes, such as ``AES`` and
+``Encrypter``, are deprecated and stay for code that was written for pyaes.
+"""
 
 from . import aes, blockfeeder, util
 from ._errors import (
@@ -25,6 +29,7 @@ from ._modes import (
     pad,
     unpad,
 )
+from ._warn import PyaesDeprecationWarning
 from .aes import (
     AES,
     AESModeOfOperationCBC,
@@ -70,6 +75,7 @@ __all__ = [
     "InvalidPaddingError",
     "InvalidTag",
     "InvalidTypeError",
+    "PyaesDeprecationWarning",
     "aes",
     "blockfeeder",
     "decrypt",

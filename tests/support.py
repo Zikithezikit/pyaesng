@@ -38,12 +38,15 @@ def exactly(message: str) -> str:
 
 
 def run_python(*arguments: str) -> "subprocess.CompletedProcess[str]":
+    environment = {**os.environ, "PYTHONPATH": str(PACKAGE.parent)}
+    # Each test says itself which warnings are errors.
+    environment.pop("PYTHONWARNINGS", None)
     return subprocess.run(  # noqa: S603 -- runs this Python on code from the tests
         [sys.executable, *arguments],
         capture_output=True,
         text=True,
         check=False,
-        env={**os.environ, "PYTHONPATH": str(PACKAGE.parent)},
+        env=environment,
     )
 
 
