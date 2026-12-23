@@ -87,16 +87,16 @@ def checked_random_key(key: Buffer) -> bytes:
     return key
 
 
-def checked_iv(iv: Buffer, mode: str) -> bytes:
+def checked_iv(iv: Buffer, mode: str, size: int = BLOCK_BYTES) -> bytes:
     """Copy an iv to ``bytes``.
 
     Raises:
         InvalidTypeError: The iv is not bytes-like.
-        InvalidInputError: It doesn't have 16 bytes.
+        InvalidInputError: It doesn't have ``size`` bytes.
     """
     iv = checked_bytes(iv, "iv", "Use bytes.fromhex(iv) for hex, or iv.encode()")
-    if len(iv) != BLOCK_BYTES:
-        raise InvalidInputError(f"iv must be {BLOCK_BYTES} bytes for {mode}, not {len(iv)}")
+    if len(iv) != size:
+        raise InvalidInputError(f"iv must be {size} bytes for {mode}, not {len(iv)}")
     return iv
 
 

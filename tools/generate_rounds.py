@@ -47,7 +47,7 @@ and masking each word. The functions copy the tables to local names, because Pyt
 faster than globals.
 
 The dicts at the end map the number of rounds to a function. ``words`` comes from ``expand_key``, or
-from ``invert_schedule`` for ``DECRYPT_BLOCK``.
+from ``invert_schedule`` for ``DECRYPT_BLOCK`` and ``IGE_DECRYPT``.
 """
 
 import struct
@@ -131,6 +131,56 @@ def ctr_keystream_{rounds}(start: int, words: Words, blocks: int) -> bytes:
     return b"".join(keystream)
 """
 
+IGE_ENCRYPT = """\
+def ige_encrypt_{rounds}(data: bytes, words: Words, iv: bytes) -> bytes:
+    {round_keys}
+    {local_tables}
+    c0, c1, c2, c3 = _UNPACK(iv[:BLOCK_BYTES])
+    q0, q1, q2, q3 = _UNPACK(iv[BLOCK_BYTES:])
+    ciphertext: List[bytes] = []
+    for p0, p1, p2, p3 in _WORDS.iter_unpack(data):
+        {state} = _PACK(
+            p0 ^ c0 ^ k0,
+            p1 ^ c1 ^ k1,
+            p2 ^ c2 ^ k2,
+            p3 ^ c3 ^ k3,
+        )
+        {middle_rounds}
+        {last_round_to_words}
+        c0 = s0 ^ q0
+        c1 = s1 ^ q1
+        c2 = s2 ^ q2
+        c3 = s3 ^ q3
+        q0, q1, q2, q3 = p0, p1, p2, p3
+        ciphertext.append(_PACK(c0, c1, c2, c3))
+    return b"".join(ciphertext)
+"""
+
+IGE_DECRYPT = """\
+def ige_decrypt_{rounds}(data: bytes, words: Words, iv: bytes) -> bytes:
+    {round_keys}
+    {local_tables}
+    d0, d1, d2, d3 = _UNPACK(iv[:BLOCK_BYTES])
+    p0, p1, p2, p3 = _UNPACK(iv[BLOCK_BYTES:])
+    plaintext: List[bytes] = []
+    for c0, c1, c2, c3 in _WORDS.iter_unpack(data):
+        {state} = _PACK(
+            c0 ^ p0 ^ k0,
+            c1 ^ p1 ^ k1,
+            c2 ^ p2 ^ k2,
+            c3 ^ p3 ^ k3,
+        )
+        {middle_rounds}
+        {last_round_to_words}
+        p0 = s0 ^ d0
+        p1 = s1 ^ d1
+        p2 = s2 ^ d2
+        p3 = s3 ^ d3
+        d0, d1, d2, d3 = c0, c1, c2, c3
+        plaintext.append(_PACK(p0, p1, p2, p3))
+    return b"".join(plaintext)
+"""
+
 
 class Direction(NamedTuple):
     tables: str
@@ -148,6 +198,8 @@ FUNCTIONS = (
     ("CBC_ENCRYPT", "Callable[[bytes, Words, bytes], bytes]", CBC_ENCRYPT, ENCRYPTION),
     ("OFB_KEYSTREAM", "Callable[[bytes, Words, int], bytes]", OFB_KEYSTREAM, ENCRYPTION),
     ("CTR_KEYSTREAM", "Callable[[int, Words, int], bytes]", CTR_KEYSTREAM, ENCRYPTION),
+    ("IGE_ENCRYPT", "Callable[[bytes, Words, bytes], bytes]", IGE_ENCRYPT, ENCRYPTION),
+    ("IGE_DECRYPT", "Callable[[bytes, Words, bytes], bytes]", IGE_DECRYPT, DECRYPTION),
 )
 
 

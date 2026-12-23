@@ -1,4 +1,4 @@
-"""The modes of operation of SP 800-38A.
+"""The modes of operation without authentication: SP 800-38A and IGE.
 
 None of them notices when a ciphertext was changed. ``pyaesng.encrypt`` does.
 """
@@ -20,6 +20,7 @@ from ._engine import COUNTER_LIMIT, Engine, KeystreamMode
 from ._errors import AESError, InvalidInputError, InvalidPaddingError
 from ._schedule import BLOCK_BYTES
 
+_IGE_IV_BYTES = 2 * BLOCK_BYTES
 _WRONG_PADDING = "the padding is wrong: wrong key or iv, or the data was changed"
 
 
@@ -328,6 +329,36 @@ def decrypt_ctr(data: Buffer, key: Buffer, iv: Buffer) -> bytes:
         # See _Mode.
         del key
     return cipher.decrypt(data)
+
+
+def encrypt_ige(data: Buffer, key: Buffer, iv: Buffer) -> bytes:
+    """Encrypt whole blocks in IGE mode, which Telegram uses.
+
+    Every block is XORed with the ciphertext block before it, encrypted, and XORed with the
+    plaintext block before it. The arguments have the order of cryptg. Changed data goes unnoticed.
+
+    Args:
+        data: The plaintext, a multiple of 16 bytes.
+        key: 16, 24 or 32 bytes.
+        iv: 32 bytes. The first half stands for the ciphertext block before the message, the second
+            half for the plaintext block, as in OpenSSL and Telegram.
+
+    Raises:
+        InvalidInputError: One of the arguments has another size.
+    """
+    return Engine(checked_key(key)).ige_encrypt(
+        checked_blocks(data, "IGE", ENCODE_TEXT), checked_iv(iv, "IGE", _IGE_IV_BYTES)
+    )
+
+
+def decrypt_ige(data: Buffer, key: Buffer, iv: Buffer) -> bytes:
+    """Decrypt whole blocks in IGE mode. The arguments and errors are those of ``encrypt_ige``."""
+    engine = Engine(checked_key(key))
+    # See _Mode.
+    del key
+    return engine.ige_decrypt(
+        checked_blocks(data, "IGE", DECODE_TEXT), checked_iv(iv, "IGE", _IGE_IV_BYTES)
+    )
 
 
 def _without_padding(data: bytes) -> Optional[bytes]:

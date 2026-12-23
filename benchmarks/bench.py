@@ -71,6 +71,12 @@ def ige_encrypt(library: ModuleType, data: bytes) -> bytes:
     return bytes(ciphertext)
 
 
+def direct_ige_encrypt(library: ModuleType, data: bytes) -> bytes:
+    if library is pyaesng:
+        return pyaesng.encrypt_ige(data, KEY, IGE_IV)
+    return ige_encrypt(library, data)
+
+
 def ctr(library: ModuleType, data: bytes) -> bytes:
     return library.AESModeOfOperationCTR(KEY, library.Counter(COUNTER_START)).encrypt(data)  # type: ignore[no-any-return]
 
@@ -90,6 +96,7 @@ def gcm_encrypt(_: ModuleType, data: bytes) -> bytes:
 ROWS: List[Tuple[str, str, Operation, int]] = [
     ("Telethon", "IGE loop", ige_encrypt, 16 * KB),
     ("AES", "one block", block_by_block, 16 * KB),
+    ("IGE", "encrypt_ige", direct_ige_encrypt, 16 * KB),
     ("CBC encrypt", "16 KB", cbc_encrypt, 16 * KB),
     ("CTR", "1 KB", ctr, KB),
     ("CTR", "16 KB", ctr, 16 * KB),
