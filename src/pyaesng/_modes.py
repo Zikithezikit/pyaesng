@@ -21,7 +21,7 @@ from ._errors import AESError, InvalidInputError, InvalidPaddingError
 from ._schedule import BLOCK_BYTES
 
 _IGE_IV_BYTES = 2 * BLOCK_BYTES
-_WRONG_PADDING = "the padding is wrong: wrong key or iv, or the data was changed"
+_WRONG_PADDING = "the padding is wrong: wrong key or iv, or the data was changed or never padded"
 
 
 class ECB(Cipher):

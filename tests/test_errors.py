@@ -39,7 +39,7 @@ NONCE = seeded_bytes(3, GCM_NONCE_BYTES)
 DATA = seeded_bytes(4, 3 * BLOCK_BYTES)
 SEALED = pyaesng.encrypt(DATA, KEY)
 ENCODE = "Use text.encode()"
-DECODE = "Decode it first, for example with base64.b64decode()"
+DECODE = "Decode it first, with bytes.fromhex() or base64.b64decode()"
 
 ERROR_BASES: Dict[str, Tuple[type, ...]] = {
     "AESError": (Exception,),
@@ -195,7 +195,7 @@ def test_an_iv_of_another_size_is_refused(name: str) -> None:
 )
 def test_part_of_a_block_is_refused(name: str) -> None:
     mode = name.partition(".")[0].rpartition("_")[2].upper()
-    message = f"data must be a multiple of 16 bytes for {mode}, not 20"
+    message = f"data must be a multiple of 16 bytes for {mode}, not 20. Use pad() before encrypting"
     assert raised_with(name, data=DATA[:20]) == (InvalidInputError, message)
 
 

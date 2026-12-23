@@ -88,7 +88,7 @@ def test_an_empty_message_gives_an_empty_result(function: Callable[..., bytes]) 
 @pytest.mark.parametrize("function", IGE_FUNCTIONS)
 def test_a_partial_block_is_rejected(function: Callable[..., bytes], size: int) -> None:
     with pytest.raises(
-        InvalidInputError, match=rf"^data must be a multiple of 16 bytes for IGE, not {size}$"
+        InvalidInputError, match=rf"^data must be a multiple of 16 bytes for IGE, not {size}\."
     ):
         function(bytes(size), KEY, IV)
 
