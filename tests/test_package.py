@@ -23,7 +23,8 @@ MODE_CLASSES = [
 IMPORTS_OF_PYAES = {"copy", "struct", "xrange"}
 ROOT = Path(__file__).parent.parent
 README = ROOT / "README.md"
-GUIDE = ROOT / "docs" / "migration.md"
+GUIDE = ROOT / "docs" / "guide.md"
+MIGRATION = ROOT / "docs" / "migration.md"
 
 SHORT_READS = """
 import io
@@ -118,14 +119,28 @@ def test_importing_pyaesng_loads_only_the_standard_library() -> None:
     assert result.stdout == ""
 
 
-def test_the_errors_in_the_readme_are_the_real_ones() -> None:
-    examples = re.findall(r"^(pyaesng\..*)\n(\w+): (.*)$", README.read_text(), re.MULTILINE)
+@pytest.mark.parametrize("page", [README, GUIDE], ids=lambda page: page.name)
+def test_the_errors_on_the_pages_are_the_real_ones(page: Path) -> None:
+    examples = re.findall(r"^(pyaesng\..*)\n(\w+): (.*)$", page.read_text(), re.MULTILINE)
     assert examples
-    key = pyaesng.generate_key()
-    names = {"pyaesng": pyaesng, "key": key, "sealed": pyaesng.encrypt(b"attack at dawn", key)}
+    names = {"pyaesng": pyaesng, "key": pyaesng.generate_key(), "iv": bytes(16)}
     for call, error, message in examples:
         with pytest.raises(getattr(pyaesng, error), match=exactly(message)):
-            eval(call, names)  # noqa: S307 -- our own README
+            eval(call, names)  # noqa: S307 -- our own pages
+
+
+@pytest.mark.parametrize(
+    "page",
+    [README, GUIDE, ROOT / "examples" / "README.md"],
+    ids=lambda page: page.relative_to(ROOT).as_posix(),
+)
+def test_the_links_to_our_own_files_lead_somewhere(page: Path) -> None:
+    on_github = r"https://github\.com/Zikithezikit/pyaesng/(?:blob|tree)/main/"
+    links = re.findall(r"\]\(([^)#]+)", page.read_text())
+    ours = [ROOT / re.sub(on_github, "", link) for link in links if re.match(on_github, link)]
+    ours += [page.parent / link for link in links if "://" not in link]
+    assert ours
+    assert [path for path in ours if not path.exists()] == []
 
 
 def python_samples(page: Path) -> List[str]:
@@ -134,15 +149,15 @@ def python_samples(page: Path) -> List[str]:
     return samples
 
 
-@pytest.mark.parametrize("page", [README, GUIDE], ids=lambda page: page.name)
+@pytest.mark.parametrize("page", [README, GUIDE, MIGRATION], ids=lambda page: page.name)
 def test_the_samples_run_as_they_are(page: Path) -> None:
     for sample in python_samples(page):
         result = run_python("-c", sample)
         assert result.returncode == 0, result.stderr
 
 
-def test_the_file_recipe_of_the_guide_copes_with_short_reads(tmp_path: Path) -> None:
-    recipe = next(sample for sample in python_samples(GUIDE) if "def encrypt_file" in sample)
+def test_the_file_recipe_for_cbc_copes_with_short_reads(tmp_path: Path) -> None:
+    recipe = next(sample for sample in python_samples(MIGRATION) if "def encrypt_file" in sample)
     (tmp_path / "recipe.py").write_text(recipe)
     result = run_python("-c", SHORT_READS, str(tmp_path))
     assert result.returncode == 0, result.stderr
