@@ -14,6 +14,7 @@ import argparse
 import os
 import platform
 import timeit
+import warnings
 from pathlib import Path
 from types import ModuleType
 from typing import Callable, List, Tuple
@@ -113,6 +114,7 @@ def speed(operation: Operation, library: ModuleType, data: bytes, runs: int) -> 
 
 
 def main() -> None:
+    warnings.filterwarnings("ignore", category=pyaesng.PyaesDeprecationWarning)
     parser = argparse.ArgumentParser(description="Compare the speed of pyaesng and pyaes.")
     parser.add_argument("--chart", action="store_true", help=f"also draw {CHART.name}")
     with_chart = parser.parse_args().chart

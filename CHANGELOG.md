@@ -5,6 +5,9 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+An API of its own, next to the names of pyaes. `docs/migration.md` shows how to
+write each pyaes call with it.
+
 ### Added
 
 - `encrypt(data, key)` and `decrypt(sealed, key)`: AES-GCM with a random
@@ -39,6 +42,14 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `bytearray` for a `bytearray`. Every `copy.copy` of a CTR mode starts where
   the original was, not only the first one. Errors are left only where pyaes
   would lose or change data.
+
+### Deprecated
+
+- The names of pyaes, such as `AES`, `AESModeOfOperationCBC`, `Counter` and
+  `Encrypter`. They keep working. The first `AES` object of a process, which
+  every mode object makes, gives a `PyaesDeprecationWarning`. Code that turns
+  warnings into errors, as `pytest -W error` does, fails there.
+  `docs/migration.md` shows how to silence it.
 
 ### Removed
 

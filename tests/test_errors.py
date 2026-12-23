@@ -48,6 +48,7 @@ ERROR_BASES: Dict[str, Tuple[type, ...]] = {
     "InvalidKeyError": (InvalidInputError,),
     "InvalidPaddingError": (AESError, ValueError),
     "InvalidTag": (AESError,),
+    "PyaesDeprecationWarning": (DeprecationWarning,),
 }
 CLASSES: Dict[str, Callable[..., Any]] = {
     "ECB": pyaesng.ECB,

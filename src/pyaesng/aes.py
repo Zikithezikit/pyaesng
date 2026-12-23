@@ -7,7 +7,7 @@ from typing import Dict, List, Optional, Protocol, Sequence
 
 from ._engine import COUNTER_LIMIT, Engine, KeystreamMode
 from ._schedule import BLOCK_BYTES, Key
-from ._warn import warn_caller
+from ._warn import warn_about_pyaes_names, warn_caller
 from .util import _Bufferable, append_PKCS7_padding, strip_PKCS7_padding, to_bufferable
 
 __all__ = [
@@ -52,6 +52,7 @@ class AES:
     """
 
     def __init__(self, key: Key) -> None:
+        warn_about_pyaes_names()
         self._engine = Engine(key)
 
     def encrypt(self, plaintext: Sequence[int]) -> List[int]:
