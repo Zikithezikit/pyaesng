@@ -51,8 +51,9 @@ def strip_PKCS7_padding(data: bytes) -> bytes:
     """
     if len(data) % BLOCK_BYTES:
         raise ValueError("invalid length")
-    pad = data[-1]
     # pyaes takes 0 and returns nothing at all.
-    if not 1 <= pad <= BLOCK_BYTES:
+    if not 1 <= data[-1] <= BLOCK_BYTES:
+        # Tools that log local variables with a traceback would show the decrypted data.
+        del data
         raise ValueError("invalid padding byte")
-    return data[:-pad]
+    return data[: -data[-1]]
