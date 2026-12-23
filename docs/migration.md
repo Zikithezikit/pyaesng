@@ -1,6 +1,8 @@
 # Moving from the pyaes names
 
-Code written for pyaes runs on pyaesng once the word `pyaes` is replaced by `pyaesng`. The old names do what they do in pyaes, but they are deprecated. Each has a new name that reads and writes the same data.
+Code written for pyaes runs on pyaesng once the word `pyaes` is replaced by `pyaesng`, in the requirements too. Only a pin to an older version, such as `pyaes==1.6.0`, has to become `pyaesng==1.6.1`.
+
+The old names do what they do in pyaes, but they are deprecated. Each has a new name that reads and writes the same data.
 
 ## The warning
 

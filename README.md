@@ -62,7 +62,7 @@ Of these, only `AESGCM` notices changed data. With the others, check a MAC befor
 
 ## Switch from pyaes
 
-Replace the word `pyaes` with `pyaesng` in your code. That's it.
+Replace the word `pyaes` with `pyaesng` in your code and your requirements. That's it.
 
 The old names do what they do in pyaes, and warn once that they are deprecated. The [migration guide](https://github.com/Zikithezikit/pyaesng/blob/main/docs/migration.md) shows what to write instead and how to turn the warning off.
 
