@@ -8,7 +8,7 @@ from ._errors import (
     InvalidTag,
     InvalidTypeError,
 )
-from ._gcm import AESGCM
+from ._gcm import AESGCM, decrypt, encrypt, generate_key
 from .aes import (
     AES,
     AESModeOfOperationCBC,
@@ -50,8 +50,11 @@ __all__ = [
     "InvalidTypeError",
     "aes",
     "blockfeeder",
+    "decrypt",
     "decrypt_stream",
+    "encrypt",
     "encrypt_stream",
+    "generate_key",
     "util",
 ]
 

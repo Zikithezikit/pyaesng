@@ -1,7 +1,6 @@
 """The AES block cipher and the ECB, CBC, CFB, OFB and CTR modes of operation.
 
-None of the modes notices when a ciphertext was changed. If that can happen, protect the ciphertext
-with a MAC and check it before decrypting.
+None of the modes notices when a ciphertext was changed. ``pyaesng.encrypt`` does.
 """
 
 from typing import Dict, List, Optional, Protocol, Sequence

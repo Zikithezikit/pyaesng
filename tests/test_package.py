@@ -1,8 +1,5 @@
 import importlib
-import os
 import re
-import subprocess
-import sys
 from importlib import metadata
 from pathlib import Path
 from types import ModuleType
@@ -13,6 +10,7 @@ import pytest
 
 import pyaesng
 from pyaesng import blockfeeder
+from support import run_python
 
 MODE_CLASSES = [
     "AESModeOfOperationECB",
@@ -23,7 +21,6 @@ MODE_CLASSES = [
 ]
 # For its own use, not part of its API.
 IMPORTS_OF_PYAES = {"copy", "struct", "xrange"}
-PACKAGE_PARENT = str(Path(pyaesng.__file__).resolve().parent.parent)
 README = Path(__file__).parent.parent / "README.md"
 
 THIRD_PARTY_IMPORTS = """
@@ -39,16 +36,6 @@ for name in sorted(set(sys.modules) - before):
     if path.startswith(site_packages) and name.partition(".")[0] != "pyaesng":
         print(name)
 """
-
-
-def run_python(code: str) -> "subprocess.CompletedProcess[str]":
-    return subprocess.run(  # noqa: S603 -- runs this Python on code from this file
-        [sys.executable, "-c", code],
-        capture_output=True,
-        text=True,
-        check=False,
-        env={**os.environ, "PYTHONPATH": PACKAGE_PARENT},
-    )
 
 
 def public_names(module: ModuleType) -> Set[str]:
@@ -98,7 +85,7 @@ def test_the_package_is_marked_as_typed() -> None:
 
 
 def test_importing_pyaesng_loads_only_the_standard_library() -> None:
-    result = run_python(THIRD_PARTY_IMPORTS)
+    result = run_python("-c", THIRD_PARTY_IMPORTS)
     assert result.returncode == 0, result.stderr
     assert result.stdout == ""
 
@@ -107,5 +94,5 @@ def test_the_samples_in_the_readme_run_as_they_are() -> None:
     samples = re.findall(r"```python\n(.*?)```", README.read_text(encoding="utf-8"), re.DOTALL)
     assert samples
     for sample in samples:
-        result = run_python(sample)
+        result = run_python("-c", sample)
         assert result.returncode == 0, result.stderr

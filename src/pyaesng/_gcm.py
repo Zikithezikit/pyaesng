@@ -4,13 +4,21 @@ import os
 from functools import cached_property
 from typing import List, Optional
 
-from ._checks import DECODE_TEXT, ENCODE_TEXT, Buffer, checked_bytes, checked_int
+from ._checks import (
+    DECODE_TEXT,
+    ENCODE_TEXT,
+    Buffer,
+    checked_bytes,
+    checked_int,
+    checked_random_key,
+)
 from ._cipher import Cipher
 from ._engine import xor_bytes
 from ._errors import InvalidInputError, InvalidTag
 from ._schedule import BLOCK_BYTES, ROUNDS
 
 _KEY_BITS = [8 * size for size in ROUNDS]
+_DEFAULT_KEY_BYTES = max(ROUNDS)
 _TAG_BYTES = BLOCK_BYTES
 _LENGTH_BYTES = 8
 
@@ -27,6 +35,7 @@ _COUNTER_LIMIT = 1 << _COUNTER_BITS
 # Section 5.2.1.1 allows 2**39 - 256 bits. After 2**32 blocks the keystream would repeat.
 _MAX_DATA_BYTES = (_COUNTER_LIMIT - 2) * BLOCK_BYTES
 
+_WRONG_KEY_OR_DATA = "wrong key, or the data was changed"
 _WRONG_TAG = "wrong key, nonce or associated data, or the data was changed"
 
 # R in section 6.3. GCM numbers bits from the left, so multiplying by x shifts to the right.
@@ -172,6 +181,52 @@ class AESGCM(Cipher):
                 table += [bit_product ^ entry for entry in table]
             tables.append(table)
         return tables
+
+
+def generate_key() -> bytes:
+    """Return a new random key of 32 bytes, for AES-256."""
+    return os.urandom(_DEFAULT_KEY_BYTES)
+
+
+def encrypt(data: Buffer, key: Buffer) -> bytes:
+    """Encrypt a message so that ``decrypt`` notices any change to it.
+
+    This is AES-GCM with a random nonce. Encrypt at most 2**32 messages with one key, SP 800-38D
+    section 8.3.
+
+    Args:
+        data: The message, of any length.
+        key: 16, 24 or 32 random bytes, best from ``generate_key``.
+
+    Returns:
+        12 bytes of nonce, the ciphertext, which is as long as ``data``, and 16 bytes of tag.
+
+    Raises:
+        InvalidKeyError: The key has another size, or it is hex that has to be decoded first.
+    """
+    cipher = AESGCM(checked_random_key(key))
+    nonce = os.urandom(_USUAL_NONCE_BYTES)
+    return nonce + cipher.encrypt(nonce, data, None)
+
+
+def decrypt(sealed: Buffer, key: Buffer) -> bytes:
+    """Decrypt what ``encrypt`` returned, if nobody changed it.
+
+    Raises:
+        InvalidTag: The key is not the right one, or the data was changed.
+        InvalidKeyError: The key has another size, or it is hex that has to be decoded first.
+    """
+    cipher = AESGCM(checked_random_key(key))
+    # Whoever sent the data can cause the errors below. Tools that log local variables with a
+    # traceback would show the key.
+    del key
+    sealed = checked_bytes(sealed, "sealed", DECODE_TEXT)
+    if len(sealed) < _USUAL_NONCE_BYTES + _TAG_BYTES:
+        raise InvalidTag(_WRONG_KEY_OR_DATA)
+    try:
+        return cipher.decrypt(sealed[:_USUAL_NONCE_BYTES], sealed[_USUAL_NONCE_BYTES:], None)
+    except InvalidTag:
+        raise InvalidTag(_WRONG_KEY_OR_DATA) from None
 
 
 def _checked_nonce(nonce: Buffer) -> bytes:
