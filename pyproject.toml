@@ -50,6 +50,7 @@ core-metadata-version = "2.4"
 only-include = [
     "benchmarks",
     "docs/migration.md",
+    "examples",
     "scripts",
     "src",
     "tests",
@@ -62,7 +63,7 @@ only-include = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["tools"]
+pythonpath = ["tools", "examples", "examples/from_pyaes"]
 addopts = ["-ra", "--strict-markers", "--strict-config"]
 xfail_strict = true
 filterwarnings = [
@@ -74,10 +75,11 @@ filterwarnings = [
 ]
 
 [tool.mypy]
-files = ["src/pyaesng", "tests", "tools", "benchmarks"]
+files = ["src/pyaesng", "tests", "tools", "benchmarks", "examples"]
 mypy_path = "src"
 strict = true
-exclude = ["tests/upstream/"]
+# The mistakes in errors.py include wrong types.
+exclude = ["tests/upstream/", "examples/errors.py"]
 
 [[tool.mypy.overrides]]
 module = ["pyaes.*"]
@@ -86,7 +88,7 @@ ignore_missing_imports = true
 [tool.ruff]
 line-length = 100
 target-version = "py38"
-src = ["src", "tests", "tools", "benchmarks"]
+src = ["src", "tests", "tools", "benchmarks", "examples", "examples/from_pyaes"]
 # The first is written by tools/generate_rounds.py, the second is pyaes's.
 extend-exclude = ["src/pyaesng/_rounds.py", "tests/upstream"]
 
@@ -126,3 +128,4 @@ convention = "google"
 # Command-line scripts are not importable packages, and the module docstring says what they do.
 "tools/**" = ["D1", "INP001"]
 "benchmarks/**" = ["D1", "INP001", "T201"]
+"examples/**" = ["D1", "INP001", "PERF203", "T201"]
