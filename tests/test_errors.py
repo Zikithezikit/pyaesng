@@ -17,7 +17,9 @@ from pyaesng import (
 )
 from support import (
     BLOCK_BYTES,
+    CFB_SEGMENT_BYTES,
     GCM_NONCE_BYTES,
+    IV,
     KEY_ADVICE,
     KEY_SIZES,
     PACKAGE,
@@ -42,6 +44,13 @@ ERROR_BASES: Dict[str, Tuple[type, ...]] = {
     "InvalidKeyError": (InvalidInputError,),
     "InvalidTag": (AESError,),
 }
+CLASSES: Dict[str, Callable[..., Any]] = {
+    "ECB": pyaesng.ECB,
+    "CBC": pyaesng.CBC,
+    "CTR": pyaesng.CTR,
+    "OFB": pyaesng.OFB,
+    "CFB": partial(pyaesng.CFB, segment_bytes=CFB_SEGMENT_BYTES),
+}
 
 
 class Case(NamedTuple):
@@ -50,6 +59,13 @@ class Case(NamedTuple):
     call: Callable[..., bytes]
     arguments: Dict[str, bytes]
     str_advice: str
+
+
+def class_call(name: str, method: str) -> Callable[..., bytes]:
+    def call(data: Any, **arguments: Any) -> bytes:
+        return bytes(getattr(CLASSES[name](**arguments), method)(data))
+
+    return call
 
 
 def gcm_call(method: str) -> Callable[..., bytes]:
@@ -62,6 +78,10 @@ def gcm_call(method: str) -> Callable[..., bytes]:
 def cases() -> Iterator[Tuple[str, Case]]:
     yield "encrypt", Case(pyaesng.encrypt, {"data": DATA, "key": KEY}, ENCODE)
     yield "decrypt", Case(pyaesng.decrypt, {"sealed": SEALED, "key": KEY}, DECODE)
+    for name in CLASSES:
+        arguments = {"data": DATA, "key": KEY, **({} if name == "ECB" else {"iv": IV})}
+        yield f"{name}.encrypt", Case(class_call(name, "encrypt"), arguments, ENCODE)
+        yield f"{name}.decrypt", Case(class_call(name, "decrypt"), arguments, DECODE)
     arguments = {"key": KEY, "nonce": NONCE, "data": DATA, "associated_data": b"header"}
     sealed = pyaesng.AESGCM(KEY).encrypt(NONCE, DATA, b"header")
     yield "AESGCM.encrypt", Case(gcm_call("encrypt"), arguments, ENCODE)
@@ -118,6 +138,7 @@ def test_a_str_gets_advice(name: str, argument: str) -> None:
         "data": CASES[name].str_advice,
         "sealed": DECODE,
         "key": KEY_ADVICE,
+        "iv": "Use bytes.fromhex(iv) for hex, or iv.encode()",
         "nonce": "Use bytes.fromhex(nonce) for hex, or nonce.encode()",
         "associated_data": "Use associated_data.encode()",
     }[argument]
@@ -146,9 +167,37 @@ def test_a_key_in_hex_gets_advice(name: str, digits: int) -> None:
         assert raised_with(name, key=text.encode()) == (InvalidKeyError, message)
 
 
+@pytest.mark.parametrize("name", names_with("iv"))
+def test_an_iv_of_another_size_is_refused(name: str) -> None:
+    for size in (0, 15, 17, 32):
+        message = f"iv must be 16 bytes for {name[:3]}, not {size}"
+        assert raised_with(name, iv=bytes(size)) == (InvalidInputError, message)
+
+
+@pytest.mark.parametrize("name", ["ECB.encrypt", "ECB.decrypt", "CBC.encrypt", "CBC.decrypt"])
+def test_part_of_a_block_is_refused(name: str) -> None:
+    message = f"data must be a multiple of 16 bytes for {name[:3]}, not 20"
+    assert raised_with(name, data=DATA[:20]) == (InvalidInputError, message)
+
+
 @pytest.mark.parametrize(
     ("call", "error", "message"),
     [
+        (
+            partial(pyaesng.CFB, KEY, IV, segment_bytes=17),
+            InvalidInputError,
+            "segment_bytes must be from 1 to 16, not 17",
+        ),
+        (
+            partial(pyaesng.CFB, KEY, IV, segment_bytes=0),
+            InvalidInputError,
+            "segment_bytes must be from 1 to 16, not 0",
+        ),
+        (
+            partial(pyaesng.CFB, KEY, IV, segment_bytes=2.0),  # type: ignore[arg-type]
+            InvalidTypeError,
+            "segment_bytes must be int, not float",
+        ),
         (
             partial(pyaesng.AESGCM.generate_key, 100),
             InvalidInputError,
@@ -197,11 +246,14 @@ def test_every_buffer_gives_the_same_result_as_bytes(
         *[partial(pickle.dumps, protocol=n) for n in range(pickle.HIGHEST_PROTOCOL + 1)],
     ],
 )
+@pytest.mark.parametrize("name", [*CLASSES, "AESGCM"])
 def test_an_object_that_holds_a_key_cannot_be_copied_or_pickled(
-    duplicate: Callable[[Any], Any],
+    name: str, duplicate: Callable[[Any], Any]
 ) -> None:
-    message = "AESGCM objects hold a key and cannot be copied or pickled. Make a new one"
-    error = raised_by(partial(duplicate, pyaesng.AESGCM(KEY)))
+    make = {**CLASSES, "AESGCM": pyaesng.AESGCM}[name]
+    cipher = make(KEY) if name in ("ECB", "AESGCM") else make(KEY, IV)
+    message = f"{name} objects hold a key and cannot be copied or pickled. Make a new one"
+    error = raised_by(partial(duplicate, cipher))
     assert (type(error), str(error)) == (InvalidTypeError, message)
 
 
@@ -230,3 +282,8 @@ def test_a_wrong_tag_leaves_no_secrets_in_the_traceback() -> None:
     changed = SEALED[:-1] + bytes([SEALED[-1] ^ 1])
     values = local_values(partial(pyaesng.decrypt, changed, KEY))
     assert not [value for value in values if value in secrets]
+
+
+@pytest.mark.parametrize("name", [name for name in CLASSES if name != "ECB"])
+def test_a_received_iv_leaves_no_key_in_the_traceback(name: str) -> None:
+    assert KEY not in local_values(partial(CLASSES[name], KEY, IV[:8]))

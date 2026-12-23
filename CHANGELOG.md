@@ -14,8 +14,11 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `generate_key()` returns 32 random bytes.
 - `AESGCM`, with the `encrypt`, `decrypt` and `generate_key` of the class of
   that name in cryptography: the same results, nonces of 8 to 128 bytes and
-  associated data. Its objects cannot be copied or pickled, because they hold a
-  key.
+  associated data.
+- `ECB`, `CBC`, `CTR`, `OFB` and `CFB` for data in pieces. A `CBC`, `CTR`,
+  `OFB` or `CFB` object either encrypts or decrypts. `CFB` takes data of any
+  length and needs `segment_bytes`. Objects that hold a key cannot be copied or
+  pickled.
 - The errors `AESError`, `InvalidTypeError`, `InvalidInputError`,
   `InvalidKeyError` and `InvalidTag`. The messages say what to do, for example
   `data must be bytes, not str. Use text.encode()`. They hold sizes and type
