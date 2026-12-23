@@ -6,12 +6,14 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Iterator, List, NamedTuple, Tuple
 
 import pytest
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 import pyaesng
 from pyaesng import (
     AESError,
     InvalidInputError,
     InvalidKeyError,
+    InvalidPaddingError,
     InvalidTag,
     InvalidTypeError,
 )
@@ -24,6 +26,7 @@ from support import (
     KEY_SIZES,
     PACKAGE,
     TAG_BYTES,
+    WRONG_PADDING,
     WRONG_TAG,
     reference_ecb,
     seeded_bytes,
@@ -42,6 +45,7 @@ ERROR_BASES: Dict[str, Tuple[type, ...]] = {
     "InvalidTypeError": (AESError, TypeError),
     "InvalidInputError": (AESError, ValueError),
     "InvalidKeyError": (InvalidInputError,),
+    "InvalidPaddingError": (AESError, ValueError),
     "InvalidTag": (AESError,),
 }
 CLASSES: Dict[str, Callable[..., Any]] = {
@@ -78,6 +82,14 @@ def gcm_call(method: str) -> Callable[..., bytes]:
 def cases() -> Iterator[Tuple[str, Case]]:
     yield "encrypt", Case(pyaesng.encrypt, {"data": DATA, "key": KEY}, ENCODE)
     yield "decrypt", Case(pyaesng.decrypt, {"sealed": SEALED, "key": KEY}, DECODE)
+    yield "pad", Case(pyaesng.pad, {"data": DATA}, ENCODE)
+    yield "unpad", Case(pyaesng.unpad, {"data": pyaesng.pad(DATA)}, DECODE)
+    for mode in ("cbc", "ctr"):
+        arguments = {"data": DATA, "key": KEY, "iv": IV}
+        encrypt, decrypt = (getattr(pyaesng, f"{way}_{mode}") for way in ("encrypt", "decrypt"))
+        yield f"encrypt_{mode}", Case(encrypt, arguments, ENCODE)
+        ciphertext = encrypt(**arguments)
+        yield f"decrypt_{mode}", Case(decrypt, {**arguments, "data": ciphertext}, DECODE)
     for name in CLASSES:
         arguments = {"data": DATA, "key": KEY, **({} if name == "ECB" else {"iv": IV})}
         yield f"{name}.encrypt", Case(class_call(name, "encrypt"), arguments, ENCODE)
@@ -169,8 +181,9 @@ def test_a_key_in_hex_gets_advice(name: str, digits: int) -> None:
 
 @pytest.mark.parametrize("name", names_with("iv"))
 def test_an_iv_of_another_size_is_refused(name: str) -> None:
+    mode = name.partition(".")[0].rpartition("_")[2].upper()
     for size in (0, 15, 17, 32):
-        message = f"iv must be 16 bytes for {name[:3]}, not {size}"
+        message = f"iv must be 16 bytes for {mode}, not {size}"
         assert raised_with(name, iv=bytes(size)) == (InvalidInputError, message)
 
 
@@ -208,6 +221,8 @@ def test_part_of_a_block_is_refused(name: str) -> None:
             InvalidTypeError,
             "bit_length must be int, not str",
         ),
+        (partial(pyaesng.unpad, DATA[:20]), InvalidPaddingError, WRONG_PADDING),
+        (partial(pyaesng.decrypt_cbc, DATA[:20], KEY, IV), InvalidPaddingError, WRONG_PADDING),
         (
             partial(pyaesng.decrypt, SEALED[:-1], KEY),
             InvalidTag,
@@ -269,6 +284,32 @@ def local_values(call: Callable[[], object]) -> List[Any]:
     return values
 
 
+def cbc_ciphertext(decrypted: bytes) -> bytes:
+    return Cipher(algorithms.AES(KEY), modes.CBC(IV)).encryptor().update(decrypted)
+
+
+def ecb_ciphertext(decrypted: bytes) -> bytes:
+    return reference_ecb(KEY, decrypted)
+
+
+@pytest.mark.parametrize("last_byte", [0, 12, 0xA7])
+@pytest.mark.parametrize(
+    "decrypt",
+    [
+        lambda decrypted: pyaesng.decrypt_cbc(cbc_ciphertext(decrypted), KEY, IV),
+        lambda decrypted: pyaesng.unpad(pyaesng.ECB(KEY).decrypt(ecb_ciphertext(decrypted))),
+    ],
+    ids=["decrypt_cbc", "unpad"],
+)
+def test_a_wrong_padding_leaves_no_secrets_in_the_traceback(
+    decrypt: Callable[[bytes], bytes], last_byte: int
+) -> None:
+    decrypted = DATA[:-1] + bytes([last_byte])
+    for value in local_values(partial(decrypt, decrypted)):
+        assert value not in (KEY, last_byte)
+        assert not isinstance(value, bytes) or decrypted[-BLOCK_BYTES:] not in value
+
+
 def test_a_wrong_tag_leaves_no_secrets_in_the_traceback() -> None:
     first_counter_block = SEALED[:GCM_NONCE_BYTES] + b"\0\0\0\1"
     secrets = [
@@ -284,6 +325,15 @@ def test_a_wrong_tag_leaves_no_secrets_in_the_traceback() -> None:
     assert not [value for value in values if value in secrets]
 
 
-@pytest.mark.parametrize("name", [name for name in CLASSES if name != "ECB"])
-def test_a_received_iv_leaves_no_key_in_the_traceback(name: str) -> None:
-    assert KEY not in local_values(partial(CLASSES[name], KEY, IV[:8]))
+@pytest.mark.parametrize(
+    "call",
+    [
+        partial(pyaesng.decrypt_cbc, DATA, KEY, IV[:8]),
+        partial(pyaesng.decrypt_ctr, DATA, KEY, IV[:8]),
+        *[partial(make, KEY, IV[:8]) for name, make in CLASSES.items() if name != "ECB"],
+    ],
+)
+def test_a_received_iv_leaves_no_key_in_the_traceback(
+    call: Callable[[], object],
+) -> None:
+    assert KEY not in local_values(call)

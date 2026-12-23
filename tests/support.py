@@ -29,6 +29,7 @@ BATCH_EDGES = (0, 1, 27, 28, 63, 64, 65, 255, 256, 257, 1023, 1024, 1025)
 
 PACKAGE = Path(pyaesng.__file__).resolve().parent
 KEY_ADVICE = "Make one with generate_key(), or from a password with hashlib.scrypt()"
+WRONG_PADDING = "the padding is wrong: wrong key or iv, or the data was changed"
 WRONG_TAG = "wrong key, nonce or associated data, or the data was changed"
 
 

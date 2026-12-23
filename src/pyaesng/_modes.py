@@ -13,11 +13,14 @@ from ._checks import (
     checked_bytes,
     checked_int,
     checked_iv,
+    checked_key,
 )
 from ._cipher import Cipher
-from ._engine import COUNTER_LIMIT, KeystreamMode
-from ._errors import AESError, InvalidInputError
+from ._engine import COUNTER_LIMIT, Engine, KeystreamMode
+from ._errors import AESError, InvalidInputError, InvalidPaddingError
 from ._schedule import BLOCK_BYTES
+
+_WRONG_PADDING = "the padding is wrong: wrong key or iv, or the data was changed"
 
 
 class ECB(Cipher):
@@ -106,7 +109,8 @@ class _Mode(Cipher):
 class CBC(_Mode):
     """Cipher block chaining, SP 800-38A section 6.2, for whole blocks and without padding.
 
-    Changed data goes unnoticed. Where you can choose the format, take ``encrypt``.
+    ``encrypt_cbc`` and ``decrypt_cbc`` take a message of any length. Changed data goes unnoticed.
+    Where you can choose the format, take ``encrypt``.
 
     Args:
         key: 16, 24 or 32 bytes.
@@ -233,3 +237,105 @@ class CTR(_StreamMode):
         counter = int.from_bytes(self._state, "big")
         self._keystream += self._engine.ctr_keystream(counter, blocks)
         self._state = ((counter + blocks) % COUNTER_LIMIT).to_bytes(BLOCK_BYTES, "big")
+
+
+def pad(data: Buffer) -> bytes:
+    """Fill data up to whole blocks with 1 to 16 bytes of PKCS#7 padding, RFC 5652 section 6.3."""
+    data = checked_bytes(data, "data", ENCODE_TEXT)
+    missing = BLOCK_BYTES - len(data) % BLOCK_BYTES
+    return data + bytes([missing]) * missing
+
+
+def unpad(data: Buffer) -> bytes:
+    """Check the padding that ``pad`` added and remove it.
+
+    Raises:
+        InvalidPaddingError: ``data`` doesn't end with such a padding.
+    """
+    message = _without_padding(checked_bytes(data, "data", DECODE_TEXT))
+    if message is None:
+        # Tools that log local variables with a traceback would show the decrypted data.
+        del data
+        raise InvalidPaddingError(_WRONG_PADDING)
+    return message
+
+
+def encrypt_cbc(data: Buffer, key: Buffer, iv: Buffer) -> bytes:
+    """Encrypt a message in CBC mode with PKCS#7 padding.
+
+    Changed data goes unnoticed. Where you can choose the format, take ``encrypt``.
+
+    Args:
+        data: The message, of any length.
+        key: 16, 24 or 32 bytes.
+        iv: 16 bytes, new and random for every message.
+
+    Returns:
+        The ciphertext, 1 to 16 bytes longer than ``data``.
+
+    Raises:
+        InvalidInputError: The key or the iv has another size.
+    """
+    return CBC(key, iv).encrypt(pad(data))
+
+
+def decrypt_cbc(data: Buffer, key: Buffer, iv: Buffer) -> bytes:
+    """Decrypt a message in CBC mode and remove its PKCS#7 padding.
+
+    The padding is no protection. Whoever can change the data or the iv can change the message, and
+    whoever can tell an error here from success can decrypt it with a few thousand tries per block.
+    Check a MAC over both before you call this, or use ``decrypt``.
+
+    The arguments are those of ``encrypt_cbc``.
+
+    Raises:
+        InvalidPaddingError: The padding is wrong, or ``data`` is not a multiple of 16 bytes.
+        InvalidInputError: The key or the iv has another size.
+    """
+    engine = Engine(checked_key(key))
+    # See _Mode.
+    del key
+    iv = checked_iv(iv, "CBC")
+    data = checked_bytes(data, "data", DECODE_TEXT)
+    message = None if len(data) % BLOCK_BYTES else _without_padding(engine.cbc_decrypt(data, iv))
+    if message is None:
+        raise InvalidPaddingError(_WRONG_PADDING)
+    return message
+
+
+def encrypt_ctr(data: Buffer, key: Buffer, iv: Buffer) -> bytes:
+    """Encrypt a message in CTR mode.
+
+    Changed data goes unnoticed. Where you can choose the format, take ``encrypt``.
+
+    Args:
+        data: The message, of any length.
+        key: 16, 24 or 32 bytes.
+        iv: The first counter block, 16 bytes, as for ``CTR``. ``os.urandom(16)`` for every message
+            is safe, the same one twice is not.
+
+    Raises:
+        InvalidInputError: The key or the iv has another size.
+    """
+    return CTR(key, iv).encrypt(data)
+
+
+def decrypt_ctr(data: Buffer, key: Buffer, iv: Buffer) -> bytes:
+    """Decrypt a message in CTR mode. The arguments and errors are those of ``encrypt_ctr``."""
+    try:
+        cipher = CTR(key, iv)
+    finally:
+        # See _Mode.
+        del key
+    return cipher.decrypt(data)
+
+
+def _without_padding(data: bytes) -> Optional[bytes]:
+    """Remove PKCS#7 padding, or return ``None`` if it is wrong.
+
+    An error raised here would show the decrypted data to tools that log local variables.
+    """
+    size = data[-1] if data else 0
+    if len(data) % BLOCK_BYTES or not 1 <= size <= BLOCK_BYTES:
+        return None
+    return data[:-size] if data[-size:] == bytes([size]) * size else None

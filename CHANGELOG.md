@@ -15,14 +15,17 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `AESGCM`, with the `encrypt`, `decrypt` and `generate_key` of the class of
   that name in cryptography: the same results, nonces of 8 to 128 bytes and
   associated data.
+- `encrypt_cbc` and `decrypt_cbc` for a whole message with PKCS#7 padding, and
+  `encrypt_ctr` and `decrypt_ctr`.
 - `ECB`, `CBC`, `CTR`, `OFB` and `CFB` for data in pieces. A `CBC`, `CTR`,
   `OFB` or `CFB` object either encrypts or decrypts. `CFB` takes data of any
   length and needs `segment_bytes`. Objects that hold a key cannot be copied or
   pickled.
+- `pad` and `unpad`, PKCS#7 for 16-byte blocks.
 - The errors `AESError`, `InvalidTypeError`, `InvalidInputError`,
-  `InvalidKeyError` and `InvalidTag`. The messages say what to do, for example
-  `data must be bytes, not str. Use text.encode()`. They hold sizes and type
-  names, never key bytes or data.
+  `InvalidKeyError`, `InvalidPaddingError` and `InvalidTag`. The messages say
+  what to do, for example `data must be bytes, not str. Use text.encode()`.
+  They hold sizes and type names, never key bytes or data.
 - The new names take `bytes`, `bytearray` or `memoryview`, never `str`, and
   return `bytes`.
 
