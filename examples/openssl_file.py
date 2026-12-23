@@ -3,6 +3,7 @@
 openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -in diary.txt -out diary.enc
 """
 
+import base64
 import hashlib
 import os
 from typing import Tuple
@@ -43,7 +44,8 @@ def decrypt(data: bytes, password: str) -> bytes:
 
 
 if __name__ == "__main__":
-    secret = encrypt(b"attack at dawn", "correct horse")
+    # What the command above wrote for "attack at dawn", with the password "correct horse".
+    secret = base64.b64decode("U2FsdGVkX1/g6B7K4l4uQAuP6IS0hQNLiOTMRxTaaN0=")
     print(decrypt(secret, "correct horse"))
     try:
         print(decrypt(secret, "battery staple"))
