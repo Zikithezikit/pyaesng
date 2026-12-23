@@ -7,6 +7,7 @@ from typing import Dict, List, Optional, Protocol, Sequence
 
 from ._engine import COUNTER_LIMIT, Engine, KeystreamMode
 from ._schedule import BLOCK_BYTES, Key
+from ._warn import warn_caller
 from .util import _Bufferable, append_PKCS7_padding, strip_PKCS7_padding, to_bufferable
 
 __all__ = [
@@ -24,12 +25,12 @@ PADDING_NONE = "none"
 PADDING_DEFAULT = "default"
 
 _MISSING_IV = (
-    "{} needs a 16-byte iv. pyaes silently used zeros; "
-    "pass iv=bytes(16) to read data encrypted that way."
+    "{} without an iv uses zeros every time, as in pyaes. That is only safe for one message per "
+    "key. Pass iv=os.urandom(16) and send it along, or iv=bytes(16) to keep the zeros"
 )
 _MISSING_COUNTER = (
-    "CTR needs a counter or iv. pyaes silently used Counter(1); "
-    "pass counter=Counter(1) to read data encrypted that way."
+    "CTR without a counter starts at 1 every time, as in pyaes. That is only safe for one message "
+    "per key. Pass iv=os.urandom(16) and send it along, or counter=Counter(1) to keep it"
 )
 
 
@@ -237,18 +238,17 @@ class AESModeOfOperationCBC(AESBlockModeOfOperation):
 
     Args:
         key: 16, 24 or 32 bytes.
-        iv: 16 bytes, new and unpredictable for every message.
+        iv: 16 bytes, new and unpredictable for every message. Without one it is 16 zero bytes,
+            with a ``RuntimeWarning``.
 
     Raises:
-        ValueError: There is no IV, or the key or the IV has another size.
+        ValueError: The key or the IV has another size.
     """
 
     name = "Cipher-Block Chaining (CBC)"
 
     def __init__(self, key: Key, iv: Optional[_Bufferable] = None) -> None:
-        if iv is None:
-            raise ValueError(_MISSING_IV.format("CBC"))
-        self._last_cipherblock = _checked_iv(iv)
+        self._last_cipherblock = _iv_or_zeros(iv, "CBC")
         super().__init__(key)
 
     def encrypt(self, plaintext: _Bufferable) -> bytes:
@@ -340,18 +340,17 @@ class AESModeOfOperationOFB(_KeystreamMode):
 
     Args:
         key: 16, 24 or 32 bytes.
-        iv: 16 bytes, new for every message.
+        iv: 16 bytes, new for every message. Without one it is 16 zero bytes, with a
+            ``RuntimeWarning``.
 
     Raises:
-        ValueError: There is no IV, or the key or the IV has another size.
+        ValueError: The key or the IV has another size.
     """
 
     name = "Output Feedback (OFB)"
 
     def __init__(self, key: Key, iv: Optional[_Bufferable] = None) -> None:
-        if iv is None:
-            raise ValueError(_MISSING_IV.format("OFB"))
-        self._last_output_block = _checked_iv(iv)
+        self._last_output_block = _iv_or_zeros(iv, "OFB")
         super().__init__(key)
 
     def decrypt(self, ciphertext: _Bufferable) -> bytes:
@@ -375,12 +374,14 @@ class AESModeOfOperationCTR(_KeystreamMode):
             counter block, and ``increment()``. It moves on by one for every block used.
         iv: The first counter block as 16 bytes, in place of ``counter``.
 
+    With neither of them it counts from 1, and the first call gives a ``RuntimeWarning``.
+
     Raises:
         ValueError: The key or the IV has another size, or there is an IV as well as a counter.
-            With neither of them, the first call to ``encrypt`` or ``decrypt`` raises it.
     """
 
     name = "Counter (CTR)"
+    _counter_is_missing = False
 
     def __init__(
         self,
@@ -395,20 +396,20 @@ class AESModeOfOperationCTR(_KeystreamMode):
                 raise ValueError("pass a counter or an iv, not both")
             counter = Counter(int.from_bytes(_checked_iv(iv), "big"))
         elif counter is None:
-            # Telethon creates the mode without a counter and then sets mode._counter._counter, so
-            # an empty counter stands for a missing one until the first call.
             counter = Counter()
-            counter.value.clear()
+            self._counter_is_missing = True
         self._counter = counter
+        # copy.copy shares this buffer and the counter, as it does in pyaes. The buffer grows in
+        # place, so a copy finds the keystream that another one has drawn from the counter.
+        self._keystream = bytearray()  # type: ignore[assignment]
 
     def encrypt(self, plaintext: _Bufferable) -> bytes:
-        """Encrypt data of any length.
-
-        Raises:
-            ValueError: The mode has neither a counter nor an IV.
-        """
-        if type(self._counter) is Counter and not self._counter.value:
-            raise ValueError(_MISSING_COUNTER)
+        """Encrypt data of any length."""
+        if self._counter_is_missing:
+            # Telethon creates the mode without a counter and then sets mode._counter._counter.
+            if self._counter.value == Counter().value:
+                warn_caller(_MISSING_COUNTER, RuntimeWarning)
+            self._counter_is_missing = False
         return super().encrypt(plaintext)
 
     def decrypt(self, crypttext: _Bufferable) -> bytes:
@@ -440,6 +441,13 @@ AESModesOfOperation: Dict[str, type] = {
     "ecb": AESModeOfOperationECB,
     "ofb": AESModeOfOperationOFB,
 }
+
+
+def _iv_or_zeros(iv: Optional[_Bufferable], mode: str) -> bytes:
+    if iv is None:
+        warn_caller(_MISSING_IV.format(mode), RuntimeWarning)
+        return bytes(BLOCK_BYTES)
+    return _checked_iv(iv)
 
 
 def _checked_iv(iv: _Bufferable) -> bytes:

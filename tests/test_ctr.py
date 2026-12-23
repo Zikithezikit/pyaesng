@@ -1,5 +1,7 @@
+import copy
 import random
 import re
+from pathlib import Path
 from types import MethodType
 from typing import Any, List
 
@@ -7,13 +9,24 @@ import pyaes
 import pytest
 
 from pyaesng import AESModeOfOperationCTR, Counter
-from support import BLOCK_BYTES, KEY, KEY_SIZES, reference_ctr, reference_ecb, seeded_bytes
+from support import (
+    BLOCK_BYTES,
+    COUNTER_LIMIT,
+    COUNTER_START,
+    KEY,
+    KEY_SIZES,
+    reference_ctr,
+    reference_ecb,
+    seeded_bytes,
+)
 
 MISSING_COUNTER = (
-    "CTR needs a counter or iv. pyaes silently used Counter(1); "
-    "pass counter=Counter(1) to read data encrypted that way."
+    "CTR without a counter starts at 1 every time, as in pyaes. That is only safe for one message "
+    "per key. Pass iv=os.urandom(16) and send it along, or counter=Counter(1) to keep it"
 )
 MESSAGE_BYTES = 5000
+COPY_CALLS = 30
+MAX_COPY_BYTES = 50
 # Small, medium and larger than one batch of the engine.
 PIECE_LIMITS = (20, 300, 1100)
 SPLIT_TRIALS = 20
@@ -31,12 +44,47 @@ def xor_with_counter_blocks(key: bytes, blocks: List[bytes], data: bytes) -> byt
 MESSAGE = seeded_bytes(1, MESSAGE_BYTES)
 
 
-@pytest.mark.parametrize("data", [b"data", b""])
 @pytest.mark.parametrize("method", ["encrypt", "decrypt"])
-def test_without_a_counter_the_first_call_is_refused(method: str, data: bytes) -> None:
+def test_without_a_counter_it_starts_at_1_as_in_pyaes_and_warns_once(method: str) -> None:
     mode = AESModeOfOperationCTR(KEY)
-    with pytest.raises(ValueError, match=re.escape(MISSING_COUNTER)):
-        getattr(mode, method)(data)
+    reference = pyaes.AESModeOfOperationCTR(KEY)
+    with pytest.warns(RuntimeWarning, match=re.escape(MISSING_COUNTER)) as warned:
+        first = getattr(mode, method)(MESSAGE)
+    assert [Path(warning.filename) for warning in warned] == [Path(__file__)]
+    assert first == getattr(reference, method)(MESSAGE)
+    # pytest makes a second warning an error.
+    assert getattr(mode, method)(MESSAGE) == getattr(reference, method)(MESSAGE)
+
+
+@pytest.mark.filterwarnings("error::RuntimeWarning")
+def test_where_warnings_are_errors_every_call_without_a_counter_raises() -> None:
+    mode = AESModeOfOperationCTR(KEY)
+    for _ in range(2):
+        with pytest.raises(RuntimeWarning):
+            mode.encrypt(MESSAGE)
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_copies_give_what_they_give_in_pyaes(seed: int) -> None:
+    rng = random.Random(seed)
+    modes = [AESModeOfOperationCTR(KEY, Counter(COUNTER_START))]
+    references = [pyaes.AESModeOfOperationCTR(KEY, pyaes.Counter(COUNTER_START))]
+    for _ in range(COPY_CALLS):
+        index = rng.randrange(len(modes))
+        modes.append(copy.copy(modes[index]))
+        references.append(copy.copy(references[index]))
+        data = MESSAGE[: rng.randrange(MAX_COPY_BYTES)]
+        index = rng.randrange(len(modes))
+        assert modes[index].encrypt(data) == references[index].encrypt(data)
+
+
+@pytest.mark.parametrize("start", [1, 0xFF, (1 << 64) - 1, COUNTER_LIMIT - 1])
+def test_increment_moves_on_as_in_pyaes(start: int) -> None:
+    counter, reference = Counter(start), pyaes.Counter(start)
+    for _ in range(3):
+        counter.increment()
+        reference.increment()
+        assert counter.value == reference.value
 
 
 @pytest.mark.parametrize("iv", IVS, ids=lambda iv: iv.hex())

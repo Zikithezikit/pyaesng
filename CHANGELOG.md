@@ -30,6 +30,16 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The new names take `bytes`, `bytearray` or `memoryview`, never `str`, and
   return `bytes`.
 
+### Changed
+
+- The names of pyaes do what pyaes does where 0.1.0 raised an error. CTR
+  without a counter starts at 1, and CBC and OFB without an IV start from
+  zeros, each with a `RuntimeWarning`. `strip_PKCS7_padding` and the feeders
+  look at the last byte of the padding only. `append_PKCS7_padding` returns a
+  `bytearray` for a `bytearray`. Every `copy.copy` of a CTR mode starts where
+  the original was, not only the first one. Errors are left only where pyaes
+  would lose or change data.
+
 ### Removed
 
 - `install_as_pyaes()`. Replace `pyaes` by `pyaesng` in the code instead.

@@ -1,5 +1,6 @@
 from typing import Any
 
+import pyaes
 import pytest
 
 from pyaesng.util import append_PKCS7_padding, strip_PKCS7_padding, to_bufferable
@@ -15,27 +16,29 @@ def test_padding_fills_up_to_the_next_block_and_strips_off_again(length: int) ->
     assert strip_PKCS7_padding(padded) == data
 
 
-def test_padding_takes_a_bytearray() -> None:
+def test_padding_of_a_bytearray_is_a_bytearray_as_in_pyaes() -> None:
     padded = append_PKCS7_padding(bytearray(b"abc"))
-    assert padded == b"abc" + b"\x0d" * 13
-    assert type(padded) is bytes
+    assert padded == pyaes.util.append_PKCS7_padding(bytearray(b"abc"))
+    assert type(padded) is bytearray
 
 
 @pytest.mark.parametrize(
     "block",
-    [
-        bytes(16),
-        b"a" * 14 + b"\x01\x02",
-        b"\xf0" * 16,
-        b"\x10" * 7 + b"\x11" + b"\x10" * 8,
-        b"a" * 15 + b"\x11" * 17,
-        b"\xff" * 256,
-    ],
-    ids=["zero", "last-two-differ", "above-16", "one-byte-in-the-middle-differs", "17", "255"],
+    [bytes(16), b"\xf0" * 16, b"a" * 15 + b"\x11" * 17, b"\xff" * 256],
+    ids=["zero", "above-16", "17", "255"],
 )
 def test_strip_rejects_a_bad_padding_byte(block: bytes) -> None:
     with pytest.raises(ValueError, match="invalid padding byte"):
         strip_PKCS7_padding(block)
+
+
+@pytest.mark.parametrize(
+    "block",
+    [b"a" * 14 + b"\x01\x02", b"\x10" * 7 + b"\x11" + b"\x10" * 8],
+    ids=["last-two-differ", "one-byte-in-the-middle-differs"],
+)
+def test_strip_looks_at_the_last_byte_only_as_pyaes_does(block: bytes) -> None:
+    assert strip_PKCS7_padding(block) == pyaes.util.strip_PKCS7_padding(block)
 
 
 @pytest.mark.parametrize("length", [15, 17])
