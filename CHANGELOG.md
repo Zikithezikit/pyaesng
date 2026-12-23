@@ -5,6 +5,19 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+### Added
+
+- `AESGCM`, with the `encrypt`, `decrypt` and `generate_key` of the class of
+  that name in cryptography: the same results, nonces of 8 to 128 bytes and
+  associated data. Its objects cannot be copied or pickled, because they hold a
+  key.
+- The errors `AESError`, `InvalidTypeError`, `InvalidInputError`,
+  `InvalidKeyError` and `InvalidTag`. The messages say what to do, for example
+  `data must be bytes, not str. Use text.encode()`. They hold sizes and type
+  names, never key bytes or data.
+- The new names take `bytes`, `bytearray` or `memoryview`, never `str`, and
+  return `bytes`.
+
 ### Removed
 
 - `install_as_pyaes()`. Replace `pyaes` by `pyaesng` in the code instead.

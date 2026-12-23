@@ -25,11 +25,13 @@ from chart import Speeds, draw
 
 BLOCK_BYTES = 16
 AES_256_KEY_BYTES = 32
+GCM_NONCE_BYTES = 12
 KB = 1024
 MB = 10**6
 KEY = os.urandom(AES_256_KEY_BYTES)
 IV = os.urandom(BLOCK_BYTES)
 IGE_IV = os.urandom(2 * BLOCK_BYTES)
+GCM_NONCE = os.urandom(GCM_NONCE_BYTES)
 COUNTER_START = int.from_bytes(os.urandom(BLOCK_BYTES), "big")
 PYAES_RUNS = 3
 PYAESNG_RUNS = 7
@@ -81,6 +83,10 @@ def cbc_encrypt(library: ModuleType, data: bytes) -> bytes:
     return in_blocks(library, library.AESModeOfOperationCBC(KEY, IV).encrypt, data)
 
 
+def gcm_encrypt(_: ModuleType, data: bytes) -> bytes:
+    return pyaesng.AESGCM(KEY).encrypt(GCM_NONCE, data, None)
+
+
 ROWS: List[Tuple[str, str, Operation, int]] = [
     ("Telethon", "IGE loop", ige_encrypt, 16 * KB),
     ("AES", "one block", block_by_block, 16 * KB),
@@ -116,6 +122,9 @@ def main() -> None:
         new = speed(operation, pyaesng, data, PYAESNG_RUNS)
         measured.append(Speeds(name, detail, old, new))
         print(f"| {name}, {detail} | {old:.2f} MB/s | {new:.2f} MB/s | {new / old:.1f}x |")
+    for size in (16 * KB, 512 * KB):
+        new = speed(gcm_encrypt, pyaesng, os.urandom(size), PYAESNG_RUNS)
+        print(f"| AES-GCM encrypt, {size // KB} KB | not available | {new:.2f} MB/s | |")
     if with_chart:
         CHART.write_text(draw(measured), encoding="utf-8")
 
