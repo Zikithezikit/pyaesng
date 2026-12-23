@@ -3,6 +3,15 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.2.1 - 2026-12-23
+
+The code is that of 0.2.0.
+
+### Added
+
+- `docs/guide.md`, with everything that is too deep for the README.
+- `examples`, nine scripts to run and copy from.
+
 ## 0.2.0 - 2026-12-23
 
 An API of its own, next to the names of pyaes. `docs/migration.md` shows how to
