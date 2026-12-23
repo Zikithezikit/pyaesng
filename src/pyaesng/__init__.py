@@ -9,6 +9,7 @@ from ._errors import (
     InvalidTypeError,
 )
 from ._gcm import AESGCM, decrypt, encrypt, generate_key
+from ._modes import CBC, CFB, CTR, ECB, OFB
 from .aes import (
     AES,
     AESModeOfOperationCBC,
@@ -31,6 +32,11 @@ from .blockfeeder import (
 __all__ = [
     "AES",
     "AESGCM",
+    "CBC",
+    "CFB",
+    "CTR",
+    "ECB",
+    "OFB",
     "PADDING_DEFAULT",
     "PADDING_NONE",
     "VERSION",

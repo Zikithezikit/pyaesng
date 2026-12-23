@@ -6,8 +6,8 @@ The messages say what to do. They hold sizes and type names, but never a part of
 from contextlib import suppress
 from typing import Union
 
-from ._errors import InvalidKeyError, InvalidTypeError
-from ._schedule import ROUNDS
+from ._errors import InvalidInputError, InvalidKeyError, InvalidTypeError
+from ._schedule import BLOCK_BYTES, ROUNDS
 
 Buffer = Union[bytes, bytearray, memoryview]
 
@@ -85,6 +85,34 @@ def checked_random_key(key: Buffer) -> bytes:
             "Use bytes.fromhex(key.decode())"
         )
     return key
+
+
+def checked_iv(iv: Buffer, mode: str) -> bytes:
+    """Copy an iv to ``bytes``.
+
+    Raises:
+        InvalidTypeError: The iv is not bytes-like.
+        InvalidInputError: It doesn't have 16 bytes.
+    """
+    iv = checked_bytes(iv, "iv", "Use bytes.fromhex(iv) for hex, or iv.encode()")
+    if len(iv) != BLOCK_BYTES:
+        raise InvalidInputError(f"iv must be {BLOCK_BYTES} bytes for {mode}, not {len(iv)}")
+    return iv
+
+
+def checked_blocks(data: Buffer, mode: str, str_advice: str) -> bytes:
+    """Copy data to ``bytes`` that has to be whole blocks.
+
+    Raises:
+        InvalidTypeError: ``data`` is not bytes-like.
+        InvalidInputError: It is not a multiple of 16 bytes.
+    """
+    data = checked_bytes(data, "data", str_advice)
+    if len(data) % BLOCK_BYTES:
+        raise InvalidInputError(
+            f"data must be a multiple of {BLOCK_BYTES} bytes for {mode}, not {len(data)}"
+        )
+    return data
 
 
 def _is_hex_key(text: str) -> bool:

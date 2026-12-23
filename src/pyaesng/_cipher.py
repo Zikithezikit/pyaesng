@@ -14,7 +14,11 @@ class Cipher:
         self._engine = Engine(checked_key(key))
 
     def __reduce__(self) -> NoReturn:
-        """Refuse to be pickled or copied, because a pickle would hold the key."""
+        """Refuse to be pickled or copied.
+
+        A pickle would hold the key. A copy of a mode with a state would encrypt other data with the
+        same keystream.
+        """
         raise InvalidTypeError(
             f"{type(self).__name__} objects hold a key and cannot be copied or pickled. "
             "Make a new one"

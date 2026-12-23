@@ -7,6 +7,7 @@ from cryptography.hazmat.primitives.ciphers import aead
 
 from pyaesng import (
     AESGCM,
+    ECB,
     InvalidKeyError,
     InvalidTag,
     decrypt,
@@ -19,6 +20,7 @@ from support import (
     TAG_BYTES,
     WRONG_TAG,
     exactly,
+    reference_ecb,
     run_python,
     seeded_bytes,
 )
@@ -169,11 +171,12 @@ def test_16_and_24_hex_digits_are_ordinary_keys(digits: int) -> None:
     assert decrypt(sealed_with(key, NONCE, MESSAGE), key) == MESSAGE
 
 
-def test_aesgcm_takes_32_hex_digits_as_a_key() -> None:
+def test_the_other_functions_take_32_hex_digits() -> None:
     key = hex_key(32)
     sealed = aead.AESGCM(key).encrypt(NONCE, MESSAGE, None)
     assert AESGCM(key).encrypt(NONCE, MESSAGE, None) == sealed
     assert AESGCM(key).decrypt(NONCE, sealed, None) == MESSAGE
+    assert ECB(key).encrypt(MESSAGE[:32]) == reference_ecb(key, MESSAGE[:32])
 
 
 def test_generate_key_gives_32_bytes_that_differ_every_time() -> None:
