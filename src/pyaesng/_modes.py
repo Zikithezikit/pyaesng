@@ -215,8 +215,11 @@ class OFB(_StreamMode):
     """
 
     def _add_keystream(self, blocks: int) -> None:
-        self._keystream += self._engine.ofb_keystream(self._state, blocks)
-        self._state = self._keystream[-BLOCK_BYTES:]
+        keystream = self._engine.ofb_keystream(self._state, blocks)
+        # The state moves first. A call that is interrupted in between then loses keystream, and the
+        # next one doesn't use it again.
+        self._state = keystream[-BLOCK_BYTES:]
+        self._keystream += keystream
 
 
 class CTR(_StreamMode):
@@ -236,8 +239,10 @@ class CTR(_StreamMode):
 
     def _add_keystream(self, blocks: int) -> None:
         counter = int.from_bytes(self._state, "big")
-        self._keystream += self._engine.ctr_keystream(counter, blocks)
+        keystream = self._engine.ctr_keystream(counter, blocks)
+        # See OFB.
         self._state = ((counter + blocks) % COUNTER_LIMIT).to_bytes(BLOCK_BYTES, "big")
+        self._keystream += keystream
 
 
 def pad(data: Buffer) -> bytes:
