@@ -139,11 +139,6 @@ def pyaes_mode_call(mode: Any, method: str, data: Any) -> Any:
     return run(data)
 
 
-def has_valid_padding(block: bytes) -> bool:
-    pad = block[-1]
-    return 1 <= pad <= BLOCK_BYTES and block.endswith(bytes([pad]) * pad)
-
-
 @PARITY
 @given(
     name=st.sampled_from(MODE_KEYS),
@@ -239,7 +234,7 @@ def test_feeders_return_what_pyaes_returns_after_every_feed(
         expected = pyaes_outcome(partial(reference.feed, as_pyaes_input(chunk, kind)))
         assert outcome(partial(feeder.feed, as_input(chunk, kind))) == expected
 
-    # A deliberate change: pyaesng refuses the bad padding that pyaes cuts anyway.
+    # A deliberate change: where the last byte is 0, pyaes returns nothing and pyaesng raises.
     last_block: Optional[bytes] = None
     if (
         direction == "decrypt"
@@ -249,7 +244,7 @@ def test_feeders_return_what_pyaes_returns_after_every_feed(
         with contextlib.suppress(ValueError):
             last_block = copy.deepcopy(reference_mode).decrypt(reference._buffer)
     expected = pyaes_outcome(reference.feed)
-    if last_block is not None and not has_valid_padding(last_block):
+    if last_block is not None and last_block[-1] == 0:
         expected = (ValueError, "invalid padding byte")
     assert outcome(feeder.feed) == expected
 
@@ -330,13 +325,30 @@ def test_the_aes_block_calls_return_what_pyaes_returns(
         assert run(container(values)) == expected[1]
 
 
+@pytest.mark.filterwarnings("ignore:.* without a:RuntimeWarning")
+@pytest.mark.parametrize("feeder", FEEDERS.values())
+@pytest.mark.parametrize("name", ["cbc", "ofb", "ctr"])
+def test_a_missing_iv_or_counter_is_what_it_is_in_pyaes(name: str, feeder: str) -> None:
+    key = bytes(range(BLOCK_BYTES))
+    ciphertext = FILLER * BLOCK_BYTES + bytes(BLOCK_BYTES)
+
+    def run(library: ModuleType) -> object:
+        mode = library.AESModesOfOperation[name](key)
+        ours = getattr(library, feeder)(mode, padding=pyaes.PADDING_NONE)
+        return ours.feed(ciphertext) + ours.feed()
+
+    assert outcome(partial(run, pyaesng)) == pyaes_outcome(partial(run, pyaes))
+
+
 @pytest.mark.parametrize("name", ["ecb", "cbc"])
 @pytest.mark.parametrize(
     "last_block",
     [FILLER * (BLOCK_BYTES - 1) + bytes([pad]) for pad in range(BLOCK_BYTES + 2)]
     + [FILLER * (BLOCK_BYTES - pad) + bytes([pad]) * pad for pad in range(2, BLOCK_BYTES + 1)],
 )
-def test_decrypters_differ_from_pyaes_only_on_bad_padding(name: str, last_block: bytes) -> None:
+def test_decrypters_differ_from_pyaes_only_on_a_last_byte_of_0(
+    name: str, last_block: bytes
+) -> None:
     key = bytes(range(BLOCK_BYTES))
     iv = bytes(reversed(key))
     plaintext = FILLER * BLOCK_BYTES + last_block
@@ -349,7 +361,7 @@ def test_decrypters_differ_from_pyaes_only_on_bad_padding(name: str, last_block:
         return decrypter.feed(ciphertext) + decrypter.feed()
 
     expected = pyaes_outcome(partial(decrypt, pyaes))
-    if not has_valid_padding(last_block):
+    if last_block[-1] == 0:
         expected = (ValueError, "invalid padding byte")
     assert outcome(partial(decrypt, pyaesng)) == expected
 

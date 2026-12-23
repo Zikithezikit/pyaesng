@@ -1,11 +1,14 @@
 """Input conversion and PKCS#7 padding."""
 
 from contextlib import suppress
-from typing import Iterable, Union, cast
+from typing import Iterable, TypeVar, Union, cast
 
 from ._schedule import BLOCK_BYTES
 
+__all__ = ["append_PKCS7_padding", "strip_PKCS7_padding", "to_bufferable"]
+
 _Bufferable = Union[bytes, bytearray, memoryview, str]
+_Bytes = TypeVar("_Bytes", bytes, bytearray)
 
 
 def to_bufferable(binary: _Bufferable) -> bytes:
@@ -32,21 +35,24 @@ def to_bufferable(binary: _Bufferable) -> bytes:
     return bytes([ord(character) for character in cast("Iterable[str]", binary)])
 
 
-def append_PKCS7_padding(data: Union[bytes, bytearray]) -> bytes:
+def append_PKCS7_padding(data: _Bytes) -> _Bytes:
     """Pad data to whole blocks, RFC 5652 section 6.3."""
     pad = BLOCK_BYTES - len(data) % BLOCK_BYTES
-    return bytes(data + bytes([pad]) * pad)
+    return data + bytes([pad]) * pad
 
 
 def strip_PKCS7_padding(data: bytes) -> bytes:
-    """Remove the padding after checking every byte of it.
+    """Remove as many bytes as the last one says, without checking the others, as pyaes does.
+
+    ``pyaesng.unpad`` checks them all.
 
     Raises:
-        ValueError: ``data`` is not whole blocks, or the padding is wrong.
+        ValueError: ``data`` is not whole blocks, or the last byte is not from 1 to 16.
     """
     if len(data) % BLOCK_BYTES:
         raise ValueError("invalid length")
     pad = data[-1]
-    if not 1 <= pad <= BLOCK_BYTES or bytes(data[-pad:]) != bytes([pad]) * pad:
+    # pyaes takes 0 and returns nothing at all.
+    if not 1 <= pad <= BLOCK_BYTES:
         raise ValueError("invalid padding byte")
     return data[:-pad]

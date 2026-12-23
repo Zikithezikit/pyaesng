@@ -31,8 +31,8 @@ CHUNK_BYTES = {
     "CTR": 7,
 }
 MISSING_IV = (
-    "{} needs a 16-byte iv. pyaes silently used zeros; "
-    "pass iv=bytes(16) to read data encrypted that way."
+    "{} without an iv uses zeros every time, as in pyaes. That is only safe for one message per "
+    "key. Pass iv=os.urandom(16) and send it along, or iv=bytes(16) to keep the zeros"
 )
 NIST_SEGMENT_BYTES = {"cfb8": 1, "cfb128": 16}
 TEXT = "Caf\xe9 cr\xe8me \xff\x80\x00 at 3\xb0C, \xa9 1999"
@@ -78,16 +78,13 @@ def test_the_base_class_implements_no_mode(method: str) -> None:
 
 
 @pytest.mark.parametrize("name", ["CBC", "OFB"])
-def test_a_missing_iv_is_refused(name: str) -> None:
-    with pytest.raises(ValueError, match=re.escape(MISSING_IV.format(name))):
-        getattr(pyaesng, "AESModeOfOperation" + name)(KEY)
-
-
-@pytest.mark.parametrize("name", ["CBC", "OFB"])
-def test_a_zero_iv_reads_what_pyaes_wrote_without_one(name: str) -> None:
+def test_without_an_iv_it_starts_from_zeros_as_in_pyaes_and_warns(name: str) -> None:
+    class_name = "AESModeOfOperation" + name
+    with pytest.warns(RuntimeWarning, match=re.escape(MISSING_IV.format(name))) as warned:
+        mode = getattr(pyaesng, class_name)(KEY)
+    assert [Path(warning.filename) for warning in warned] == [Path(__file__)]
     block = MESSAGE[:BLOCK_BYTES]
-    ciphertext = getattr(pyaes, "AESModeOfOperation" + name)(KEY).encrypt(block)
-    assert make_mode(pyaesng, name, bytes(BLOCK_BYTES)).decrypt(ciphertext) == block
+    assert mode.encrypt(block) == getattr(pyaes, class_name)(KEY).encrypt(block)
 
 
 @pytest.mark.parametrize("blocks", [10, 65, 257])

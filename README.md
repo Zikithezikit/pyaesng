@@ -38,13 +38,12 @@ assert decrypter.feed(ciphertext) + decrypter.feed() == message
 
 ## What's different
 
-pyaes stays quiet about some mistakes. pyaesng raises a `ValueError`:
+pyaes loses data in some cases and says nothing. pyaesng raises a `ValueError`:
 
-- CTR without a counter, CBC or OFB without an IV
-- broken padding
+- the last byte of the padding is 0
 - CFB segments above 16 bytes
 
-Old data that was written without a counter or an IV can still be read. The error message says how. The [changelog](https://github.com/Zikithezikit/pyaesng/blob/main/CHANGELOG.md) has the full list.
+CTR without a counter and CBC or OFB without an IV work as in pyaes, with a `RuntimeWarning`, because that is only safe for one message per key. The [changelog](https://github.com/Zikithezikit/pyaesng/blob/main/CHANGELOG.md) has the full list.
 
 ## Good to know
 
