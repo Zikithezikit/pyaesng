@@ -11,7 +11,15 @@ from itertools import repeat
 from typing import Dict, Iterator, List, Tuple
 
 from ._bitslice import Bitslice
-from ._rounds import CBC_ENCRYPT, CTR_KEYSTREAM, DECRYPT_BLOCK, ENCRYPT_BLOCK, OFB_KEYSTREAM
+from ._rounds import (
+    CBC_ENCRYPT,
+    CTR_KEYSTREAM,
+    DECRYPT_BLOCK,
+    ENCRYPT_BLOCK,
+    IGE_DECRYPT,
+    IGE_ENCRYPT,
+    OFB_KEYSTREAM,
+)
 from ._schedule import BLOCK_BYTES, BLOCK_WORDS, Key, Words, expand_key, invert_schedule
 
 LARGEST_BATCH = 1024
@@ -132,6 +140,14 @@ class Engine:
             )
             plaintext.append(xor_bytes(segments, keystream))
         return b"".join(plaintext)
+
+    def ige_encrypt(self, data: bytes, iv: bytes) -> bytes:
+        """Encrypt in IGE mode. ``iv`` is the ciphertext and the plaintext block before ``data``."""
+        return IGE_ENCRYPT[self._rounds](data, self._words, iv)
+
+    def ige_decrypt(self, data: bytes, iv: bytes) -> bytes:
+        """Decrypt in IGE mode, with the same ``iv``."""
+        return IGE_DECRYPT[self._rounds](data, self._inverse_words, iv)
 
     def ofb_keystream(self, iv: bytes, blocks: int) -> bytes:
         """Return keystream for OFB mode. Its last block is the next ``iv``."""

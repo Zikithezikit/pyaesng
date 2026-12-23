@@ -14,7 +14,7 @@ and masking each word. The functions copy the tables to local names, because Pyt
 faster than globals.
 
 The dicts at the end map the number of rounds to a function. ``words`` comes from ``expand_key``, or
-from ``invert_schedule`` for ``DECRYPT_BLOCK``.
+from ``invert_schedule`` for ``DECRYPT_BLOCK`` and ``IGE_DECRYPT``.
 """
 
 import struct
@@ -2036,6 +2036,590 @@ def ctr_keystream_14(start: int, words: Words, blocks: int) -> bytes:
     return b"".join(keystream)
 
 
+def ige_encrypt_10(data: bytes, words: Words, iv: bytes) -> bytes:
+    (
+        k0, k1, k2, k3, k4, k5, k6, k7, k8, k9, k10, k11, k12, k13, k14, k15, k16, k17, k18, k19,
+        k20, k21, k22, k23, k24, k25, k26, k27, k28, k29, k30, k31, k32, k33, k34, k35, k36, k37,
+        k38, k39, k40, k41, k42, k43,
+    ) = words
+    mix0, mix1, mix2, mix3 = MIX0, MIX1, MIX2, MIX3
+    sub0, sub1, sub2, sub3 = SUB0, SUB1, SUB2, SUB3
+    c0, c1, c2, c3 = _UNPACK(iv[:BLOCK_BYTES])
+    q0, q1, q2, q3 = _UNPACK(iv[BLOCK_BYTES:])
+    ciphertext: List[bytes] = []
+    for p0, p1, p2, p3 in _WORDS.iter_unpack(data):
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            p0 ^ c0 ^ k0,
+            p1 ^ c1 ^ k1,
+            p2 ^ c2 ^ k2,
+            p3 ^ c3 ^ k3,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            mix0[b0] ^ mix1[b5] ^ mix2[b10] ^ mix3[b15] ^ k4,
+            mix0[b4] ^ mix1[b9] ^ mix2[b14] ^ mix3[b3] ^ k5,
+            mix0[b8] ^ mix1[b13] ^ mix2[b2] ^ mix3[b7] ^ k6,
+            mix0[b12] ^ mix1[b1] ^ mix2[b6] ^ mix3[b11] ^ k7,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            mix0[b0] ^ mix1[b5] ^ mix2[b10] ^ mix3[b15] ^ k8,
+            mix0[b4] ^ mix1[b9] ^ mix2[b14] ^ mix3[b3] ^ k9,
+            mix0[b8] ^ mix1[b13] ^ mix2[b2] ^ mix3[b7] ^ k10,
+            mix0[b12] ^ mix1[b1] ^ mix2[b6] ^ mix3[b11] ^ k11,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            mix0[b0] ^ mix1[b5] ^ mix2[b10] ^ mix3[b15] ^ k12,
+            mix0[b4] ^ mix1[b9] ^ mix2[b14] ^ mix3[b3] ^ k13,
+            mix0[b8] ^ mix1[b13] ^ mix2[b2] ^ mix3[b7] ^ k14,
+            mix0[b12] ^ mix1[b1] ^ mix2[b6] ^ mix3[b11] ^ k15,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            mix0[b0] ^ mix1[b5] ^ mix2[b10] ^ mix3[b15] ^ k16,
+            mix0[b4] ^ mix1[b9] ^ mix2[b14] ^ mix3[b3] ^ k17,
+            mix0[b8] ^ mix1[b13] ^ mix2[b2] ^ mix3[b7] ^ k18,
+            mix0[b12] ^ mix1[b1] ^ mix2[b6] ^ mix3[b11] ^ k19,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            mix0[b0] ^ mix1[b5] ^ mix2[b10] ^ mix3[b15] ^ k20,
+            mix0[b4] ^ mix1[b9] ^ mix2[b14] ^ mix3[b3] ^ k21,
+            mix0[b8] ^ mix1[b13] ^ mix2[b2] ^ mix3[b7] ^ k22,
+            mix0[b12] ^ mix1[b1] ^ mix2[b6] ^ mix3[b11] ^ k23,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            mix0[b0] ^ mix1[b5] ^ mix2[b10] ^ mix3[b15] ^ k24,
+            mix0[b4] ^ mix1[b9] ^ mix2[b14] ^ mix3[b3] ^ k25,
+            mix0[b8] ^ mix1[b13] ^ mix2[b2] ^ mix3[b7] ^ k26,
+            mix0[b12] ^ mix1[b1] ^ mix2[b6] ^ mix3[b11] ^ k27,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            mix0[b0] ^ mix1[b5] ^ mix2[b10] ^ mix3[b15] ^ k28,
+            mix0[b4] ^ mix1[b9] ^ mix2[b14] ^ mix3[b3] ^ k29,
+            mix0[b8] ^ mix1[b13] ^ mix2[b2] ^ mix3[b7] ^ k30,
+            mix0[b12] ^ mix1[b1] ^ mix2[b6] ^ mix3[b11] ^ k31,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            mix0[b0] ^ mix1[b5] ^ mix2[b10] ^ mix3[b15] ^ k32,
+            mix0[b4] ^ mix1[b9] ^ mix2[b14] ^ mix3[b3] ^ k33,
+            mix0[b8] ^ mix1[b13] ^ mix2[b2] ^ mix3[b7] ^ k34,
+            mix0[b12] ^ mix1[b1] ^ mix2[b6] ^ mix3[b11] ^ k35,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            mix0[b0] ^ mix1[b5] ^ mix2[b10] ^ mix3[b15] ^ k36,
+            mix0[b4] ^ mix1[b9] ^ mix2[b14] ^ mix3[b3] ^ k37,
+            mix0[b8] ^ mix1[b13] ^ mix2[b2] ^ mix3[b7] ^ k38,
+            mix0[b12] ^ mix1[b1] ^ mix2[b6] ^ mix3[b11] ^ k39,
+        )
+        s0 = sub0[b0] ^ sub1[b5] ^ sub2[b10] ^ sub3[b15] ^ k40
+        s1 = sub0[b4] ^ sub1[b9] ^ sub2[b14] ^ sub3[b3] ^ k41
+        s2 = sub0[b8] ^ sub1[b13] ^ sub2[b2] ^ sub3[b7] ^ k42
+        s3 = sub0[b12] ^ sub1[b1] ^ sub2[b6] ^ sub3[b11] ^ k43
+        c0 = s0 ^ q0
+        c1 = s1 ^ q1
+        c2 = s2 ^ q2
+        c3 = s3 ^ q3
+        q0, q1, q2, q3 = p0, p1, p2, p3
+        ciphertext.append(_PACK(c0, c1, c2, c3))
+    return b"".join(ciphertext)
+
+
+def ige_encrypt_12(data: bytes, words: Words, iv: bytes) -> bytes:
+    (
+        k0, k1, k2, k3, k4, k5, k6, k7, k8, k9, k10, k11, k12, k13, k14, k15, k16, k17, k18, k19,
+        k20, k21, k22, k23, k24, k25, k26, k27, k28, k29, k30, k31, k32, k33, k34, k35, k36, k37,
+        k38, k39, k40, k41, k42, k43, k44, k45, k46, k47, k48, k49, k50, k51,
+    ) = words
+    mix0, mix1, mix2, mix3 = MIX0, MIX1, MIX2, MIX3
+    sub0, sub1, sub2, sub3 = SUB0, SUB1, SUB2, SUB3
+    c0, c1, c2, c3 = _UNPACK(iv[:BLOCK_BYTES])
+    q0, q1, q2, q3 = _UNPACK(iv[BLOCK_BYTES:])
+    ciphertext: List[bytes] = []
+    for p0, p1, p2, p3 in _WORDS.iter_unpack(data):
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            p0 ^ c0 ^ k0,
+            p1 ^ c1 ^ k1,
+            p2 ^ c2 ^ k2,
+            p3 ^ c3 ^ k3,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            mix0[b0] ^ mix1[b5] ^ mix2[b10] ^ mix3[b15] ^ k4,
+            mix0[b4] ^ mix1[b9] ^ mix2[b14] ^ mix3[b3] ^ k5,
+            mix0[b8] ^ mix1[b13] ^ mix2[b2] ^ mix3[b7] ^ k6,
+            mix0[b12] ^ mix1[b1] ^ mix2[b6] ^ mix3[b11] ^ k7,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            mix0[b0] ^ mix1[b5] ^ mix2[b10] ^ mix3[b15] ^ k8,
+            mix0[b4] ^ mix1[b9] ^ mix2[b14] ^ mix3[b3] ^ k9,
+            mix0[b8] ^ mix1[b13] ^ mix2[b2] ^ mix3[b7] ^ k10,
+            mix0[b12] ^ mix1[b1] ^ mix2[b6] ^ mix3[b11] ^ k11,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            mix0[b0] ^ mix1[b5] ^ mix2[b10] ^ mix3[b15] ^ k12,
+            mix0[b4] ^ mix1[b9] ^ mix2[b14] ^ mix3[b3] ^ k13,
+            mix0[b8] ^ mix1[b13] ^ mix2[b2] ^ mix3[b7] ^ k14,
+            mix0[b12] ^ mix1[b1] ^ mix2[b6] ^ mix3[b11] ^ k15,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            mix0[b0] ^ mix1[b5] ^ mix2[b10] ^ mix3[b15] ^ k16,
+            mix0[b4] ^ mix1[b9] ^ mix2[b14] ^ mix3[b3] ^ k17,
+            mix0[b8] ^ mix1[b13] ^ mix2[b2] ^ mix3[b7] ^ k18,
+            mix0[b12] ^ mix1[b1] ^ mix2[b6] ^ mix3[b11] ^ k19,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            mix0[b0] ^ mix1[b5] ^ mix2[b10] ^ mix3[b15] ^ k20,
+            mix0[b4] ^ mix1[b9] ^ mix2[b14] ^ mix3[b3] ^ k21,
+            mix0[b8] ^ mix1[b13] ^ mix2[b2] ^ mix3[b7] ^ k22,
+            mix0[b12] ^ mix1[b1] ^ mix2[b6] ^ mix3[b11] ^ k23,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            mix0[b0] ^ mix1[b5] ^ mix2[b10] ^ mix3[b15] ^ k24,
+            mix0[b4] ^ mix1[b9] ^ mix2[b14] ^ mix3[b3] ^ k25,
+            mix0[b8] ^ mix1[b13] ^ mix2[b2] ^ mix3[b7] ^ k26,
+            mix0[b12] ^ mix1[b1] ^ mix2[b6] ^ mix3[b11] ^ k27,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            mix0[b0] ^ mix1[b5] ^ mix2[b10] ^ mix3[b15] ^ k28,
+            mix0[b4] ^ mix1[b9] ^ mix2[b14] ^ mix3[b3] ^ k29,
+            mix0[b8] ^ mix1[b13] ^ mix2[b2] ^ mix3[b7] ^ k30,
+            mix0[b12] ^ mix1[b1] ^ mix2[b6] ^ mix3[b11] ^ k31,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            mix0[b0] ^ mix1[b5] ^ mix2[b10] ^ mix3[b15] ^ k32,
+            mix0[b4] ^ mix1[b9] ^ mix2[b14] ^ mix3[b3] ^ k33,
+            mix0[b8] ^ mix1[b13] ^ mix2[b2] ^ mix3[b7] ^ k34,
+            mix0[b12] ^ mix1[b1] ^ mix2[b6] ^ mix3[b11] ^ k35,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            mix0[b0] ^ mix1[b5] ^ mix2[b10] ^ mix3[b15] ^ k36,
+            mix0[b4] ^ mix1[b9] ^ mix2[b14] ^ mix3[b3] ^ k37,
+            mix0[b8] ^ mix1[b13] ^ mix2[b2] ^ mix3[b7] ^ k38,
+            mix0[b12] ^ mix1[b1] ^ mix2[b6] ^ mix3[b11] ^ k39,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            mix0[b0] ^ mix1[b5] ^ mix2[b10] ^ mix3[b15] ^ k40,
+            mix0[b4] ^ mix1[b9] ^ mix2[b14] ^ mix3[b3] ^ k41,
+            mix0[b8] ^ mix1[b13] ^ mix2[b2] ^ mix3[b7] ^ k42,
+            mix0[b12] ^ mix1[b1] ^ mix2[b6] ^ mix3[b11] ^ k43,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            mix0[b0] ^ mix1[b5] ^ mix2[b10] ^ mix3[b15] ^ k44,
+            mix0[b4] ^ mix1[b9] ^ mix2[b14] ^ mix3[b3] ^ k45,
+            mix0[b8] ^ mix1[b13] ^ mix2[b2] ^ mix3[b7] ^ k46,
+            mix0[b12] ^ mix1[b1] ^ mix2[b6] ^ mix3[b11] ^ k47,
+        )
+        s0 = sub0[b0] ^ sub1[b5] ^ sub2[b10] ^ sub3[b15] ^ k48
+        s1 = sub0[b4] ^ sub1[b9] ^ sub2[b14] ^ sub3[b3] ^ k49
+        s2 = sub0[b8] ^ sub1[b13] ^ sub2[b2] ^ sub3[b7] ^ k50
+        s3 = sub0[b12] ^ sub1[b1] ^ sub2[b6] ^ sub3[b11] ^ k51
+        c0 = s0 ^ q0
+        c1 = s1 ^ q1
+        c2 = s2 ^ q2
+        c3 = s3 ^ q3
+        q0, q1, q2, q3 = p0, p1, p2, p3
+        ciphertext.append(_PACK(c0, c1, c2, c3))
+    return b"".join(ciphertext)
+
+
+def ige_encrypt_14(data: bytes, words: Words, iv: bytes) -> bytes:
+    (
+        k0, k1, k2, k3, k4, k5, k6, k7, k8, k9, k10, k11, k12, k13, k14, k15, k16, k17, k18, k19,
+        k20, k21, k22, k23, k24, k25, k26, k27, k28, k29, k30, k31, k32, k33, k34, k35, k36, k37,
+        k38, k39, k40, k41, k42, k43, k44, k45, k46, k47, k48, k49, k50, k51, k52, k53, k54, k55,
+        k56, k57, k58, k59,
+    ) = words
+    mix0, mix1, mix2, mix3 = MIX0, MIX1, MIX2, MIX3
+    sub0, sub1, sub2, sub3 = SUB0, SUB1, SUB2, SUB3
+    c0, c1, c2, c3 = _UNPACK(iv[:BLOCK_BYTES])
+    q0, q1, q2, q3 = _UNPACK(iv[BLOCK_BYTES:])
+    ciphertext: List[bytes] = []
+    for p0, p1, p2, p3 in _WORDS.iter_unpack(data):
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            p0 ^ c0 ^ k0,
+            p1 ^ c1 ^ k1,
+            p2 ^ c2 ^ k2,
+            p3 ^ c3 ^ k3,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            mix0[b0] ^ mix1[b5] ^ mix2[b10] ^ mix3[b15] ^ k4,
+            mix0[b4] ^ mix1[b9] ^ mix2[b14] ^ mix3[b3] ^ k5,
+            mix0[b8] ^ mix1[b13] ^ mix2[b2] ^ mix3[b7] ^ k6,
+            mix0[b12] ^ mix1[b1] ^ mix2[b6] ^ mix3[b11] ^ k7,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            mix0[b0] ^ mix1[b5] ^ mix2[b10] ^ mix3[b15] ^ k8,
+            mix0[b4] ^ mix1[b9] ^ mix2[b14] ^ mix3[b3] ^ k9,
+            mix0[b8] ^ mix1[b13] ^ mix2[b2] ^ mix3[b7] ^ k10,
+            mix0[b12] ^ mix1[b1] ^ mix2[b6] ^ mix3[b11] ^ k11,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            mix0[b0] ^ mix1[b5] ^ mix2[b10] ^ mix3[b15] ^ k12,
+            mix0[b4] ^ mix1[b9] ^ mix2[b14] ^ mix3[b3] ^ k13,
+            mix0[b8] ^ mix1[b13] ^ mix2[b2] ^ mix3[b7] ^ k14,
+            mix0[b12] ^ mix1[b1] ^ mix2[b6] ^ mix3[b11] ^ k15,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            mix0[b0] ^ mix1[b5] ^ mix2[b10] ^ mix3[b15] ^ k16,
+            mix0[b4] ^ mix1[b9] ^ mix2[b14] ^ mix3[b3] ^ k17,
+            mix0[b8] ^ mix1[b13] ^ mix2[b2] ^ mix3[b7] ^ k18,
+            mix0[b12] ^ mix1[b1] ^ mix2[b6] ^ mix3[b11] ^ k19,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            mix0[b0] ^ mix1[b5] ^ mix2[b10] ^ mix3[b15] ^ k20,
+            mix0[b4] ^ mix1[b9] ^ mix2[b14] ^ mix3[b3] ^ k21,
+            mix0[b8] ^ mix1[b13] ^ mix2[b2] ^ mix3[b7] ^ k22,
+            mix0[b12] ^ mix1[b1] ^ mix2[b6] ^ mix3[b11] ^ k23,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            mix0[b0] ^ mix1[b5] ^ mix2[b10] ^ mix3[b15] ^ k24,
+            mix0[b4] ^ mix1[b9] ^ mix2[b14] ^ mix3[b3] ^ k25,
+            mix0[b8] ^ mix1[b13] ^ mix2[b2] ^ mix3[b7] ^ k26,
+            mix0[b12] ^ mix1[b1] ^ mix2[b6] ^ mix3[b11] ^ k27,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            mix0[b0] ^ mix1[b5] ^ mix2[b10] ^ mix3[b15] ^ k28,
+            mix0[b4] ^ mix1[b9] ^ mix2[b14] ^ mix3[b3] ^ k29,
+            mix0[b8] ^ mix1[b13] ^ mix2[b2] ^ mix3[b7] ^ k30,
+            mix0[b12] ^ mix1[b1] ^ mix2[b6] ^ mix3[b11] ^ k31,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            mix0[b0] ^ mix1[b5] ^ mix2[b10] ^ mix3[b15] ^ k32,
+            mix0[b4] ^ mix1[b9] ^ mix2[b14] ^ mix3[b3] ^ k33,
+            mix0[b8] ^ mix1[b13] ^ mix2[b2] ^ mix3[b7] ^ k34,
+            mix0[b12] ^ mix1[b1] ^ mix2[b6] ^ mix3[b11] ^ k35,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            mix0[b0] ^ mix1[b5] ^ mix2[b10] ^ mix3[b15] ^ k36,
+            mix0[b4] ^ mix1[b9] ^ mix2[b14] ^ mix3[b3] ^ k37,
+            mix0[b8] ^ mix1[b13] ^ mix2[b2] ^ mix3[b7] ^ k38,
+            mix0[b12] ^ mix1[b1] ^ mix2[b6] ^ mix3[b11] ^ k39,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            mix0[b0] ^ mix1[b5] ^ mix2[b10] ^ mix3[b15] ^ k40,
+            mix0[b4] ^ mix1[b9] ^ mix2[b14] ^ mix3[b3] ^ k41,
+            mix0[b8] ^ mix1[b13] ^ mix2[b2] ^ mix3[b7] ^ k42,
+            mix0[b12] ^ mix1[b1] ^ mix2[b6] ^ mix3[b11] ^ k43,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            mix0[b0] ^ mix1[b5] ^ mix2[b10] ^ mix3[b15] ^ k44,
+            mix0[b4] ^ mix1[b9] ^ mix2[b14] ^ mix3[b3] ^ k45,
+            mix0[b8] ^ mix1[b13] ^ mix2[b2] ^ mix3[b7] ^ k46,
+            mix0[b12] ^ mix1[b1] ^ mix2[b6] ^ mix3[b11] ^ k47,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            mix0[b0] ^ mix1[b5] ^ mix2[b10] ^ mix3[b15] ^ k48,
+            mix0[b4] ^ mix1[b9] ^ mix2[b14] ^ mix3[b3] ^ k49,
+            mix0[b8] ^ mix1[b13] ^ mix2[b2] ^ mix3[b7] ^ k50,
+            mix0[b12] ^ mix1[b1] ^ mix2[b6] ^ mix3[b11] ^ k51,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            mix0[b0] ^ mix1[b5] ^ mix2[b10] ^ mix3[b15] ^ k52,
+            mix0[b4] ^ mix1[b9] ^ mix2[b14] ^ mix3[b3] ^ k53,
+            mix0[b8] ^ mix1[b13] ^ mix2[b2] ^ mix3[b7] ^ k54,
+            mix0[b12] ^ mix1[b1] ^ mix2[b6] ^ mix3[b11] ^ k55,
+        )
+        s0 = sub0[b0] ^ sub1[b5] ^ sub2[b10] ^ sub3[b15] ^ k56
+        s1 = sub0[b4] ^ sub1[b9] ^ sub2[b14] ^ sub3[b3] ^ k57
+        s2 = sub0[b8] ^ sub1[b13] ^ sub2[b2] ^ sub3[b7] ^ k58
+        s3 = sub0[b12] ^ sub1[b1] ^ sub2[b6] ^ sub3[b11] ^ k59
+        c0 = s0 ^ q0
+        c1 = s1 ^ q1
+        c2 = s2 ^ q2
+        c3 = s3 ^ q3
+        q0, q1, q2, q3 = p0, p1, p2, p3
+        ciphertext.append(_PACK(c0, c1, c2, c3))
+    return b"".join(ciphertext)
+
+
+def ige_decrypt_10(data: bytes, words: Words, iv: bytes) -> bytes:
+    (
+        k0, k1, k2, k3, k4, k5, k6, k7, k8, k9, k10, k11, k12, k13, k14, k15, k16, k17, k18, k19,
+        k20, k21, k22, k23, k24, k25, k26, k27, k28, k29, k30, k31, k32, k33, k34, k35, k36, k37,
+        k38, k39, k40, k41, k42, k43,
+    ) = words
+    inv_mix0, inv_mix1, inv_mix2, inv_mix3 = INV_MIX0, INV_MIX1, INV_MIX2, INV_MIX3
+    inv_sub0, inv_sub1, inv_sub2, inv_sub3 = INV_SUB0, INV_SUB1, INV_SUB2, INV_SUB3
+    d0, d1, d2, d3 = _UNPACK(iv[:BLOCK_BYTES])
+    p0, p1, p2, p3 = _UNPACK(iv[BLOCK_BYTES:])
+    plaintext: List[bytes] = []
+    for c0, c1, c2, c3 in _WORDS.iter_unpack(data):
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            c0 ^ p0 ^ k0,
+            c1 ^ p1 ^ k1,
+            c2 ^ p2 ^ k2,
+            c3 ^ p3 ^ k3,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            inv_mix0[b0] ^ inv_mix1[b13] ^ inv_mix2[b10] ^ inv_mix3[b7] ^ k4,
+            inv_mix0[b4] ^ inv_mix1[b1] ^ inv_mix2[b14] ^ inv_mix3[b11] ^ k5,
+            inv_mix0[b8] ^ inv_mix1[b5] ^ inv_mix2[b2] ^ inv_mix3[b15] ^ k6,
+            inv_mix0[b12] ^ inv_mix1[b9] ^ inv_mix2[b6] ^ inv_mix3[b3] ^ k7,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            inv_mix0[b0] ^ inv_mix1[b13] ^ inv_mix2[b10] ^ inv_mix3[b7] ^ k8,
+            inv_mix0[b4] ^ inv_mix1[b1] ^ inv_mix2[b14] ^ inv_mix3[b11] ^ k9,
+            inv_mix0[b8] ^ inv_mix1[b5] ^ inv_mix2[b2] ^ inv_mix3[b15] ^ k10,
+            inv_mix0[b12] ^ inv_mix1[b9] ^ inv_mix2[b6] ^ inv_mix3[b3] ^ k11,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            inv_mix0[b0] ^ inv_mix1[b13] ^ inv_mix2[b10] ^ inv_mix3[b7] ^ k12,
+            inv_mix0[b4] ^ inv_mix1[b1] ^ inv_mix2[b14] ^ inv_mix3[b11] ^ k13,
+            inv_mix0[b8] ^ inv_mix1[b5] ^ inv_mix2[b2] ^ inv_mix3[b15] ^ k14,
+            inv_mix0[b12] ^ inv_mix1[b9] ^ inv_mix2[b6] ^ inv_mix3[b3] ^ k15,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            inv_mix0[b0] ^ inv_mix1[b13] ^ inv_mix2[b10] ^ inv_mix3[b7] ^ k16,
+            inv_mix0[b4] ^ inv_mix1[b1] ^ inv_mix2[b14] ^ inv_mix3[b11] ^ k17,
+            inv_mix0[b8] ^ inv_mix1[b5] ^ inv_mix2[b2] ^ inv_mix3[b15] ^ k18,
+            inv_mix0[b12] ^ inv_mix1[b9] ^ inv_mix2[b6] ^ inv_mix3[b3] ^ k19,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            inv_mix0[b0] ^ inv_mix1[b13] ^ inv_mix2[b10] ^ inv_mix3[b7] ^ k20,
+            inv_mix0[b4] ^ inv_mix1[b1] ^ inv_mix2[b14] ^ inv_mix3[b11] ^ k21,
+            inv_mix0[b8] ^ inv_mix1[b5] ^ inv_mix2[b2] ^ inv_mix3[b15] ^ k22,
+            inv_mix0[b12] ^ inv_mix1[b9] ^ inv_mix2[b6] ^ inv_mix3[b3] ^ k23,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            inv_mix0[b0] ^ inv_mix1[b13] ^ inv_mix2[b10] ^ inv_mix3[b7] ^ k24,
+            inv_mix0[b4] ^ inv_mix1[b1] ^ inv_mix2[b14] ^ inv_mix3[b11] ^ k25,
+            inv_mix0[b8] ^ inv_mix1[b5] ^ inv_mix2[b2] ^ inv_mix3[b15] ^ k26,
+            inv_mix0[b12] ^ inv_mix1[b9] ^ inv_mix2[b6] ^ inv_mix3[b3] ^ k27,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            inv_mix0[b0] ^ inv_mix1[b13] ^ inv_mix2[b10] ^ inv_mix3[b7] ^ k28,
+            inv_mix0[b4] ^ inv_mix1[b1] ^ inv_mix2[b14] ^ inv_mix3[b11] ^ k29,
+            inv_mix0[b8] ^ inv_mix1[b5] ^ inv_mix2[b2] ^ inv_mix3[b15] ^ k30,
+            inv_mix0[b12] ^ inv_mix1[b9] ^ inv_mix2[b6] ^ inv_mix3[b3] ^ k31,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            inv_mix0[b0] ^ inv_mix1[b13] ^ inv_mix2[b10] ^ inv_mix3[b7] ^ k32,
+            inv_mix0[b4] ^ inv_mix1[b1] ^ inv_mix2[b14] ^ inv_mix3[b11] ^ k33,
+            inv_mix0[b8] ^ inv_mix1[b5] ^ inv_mix2[b2] ^ inv_mix3[b15] ^ k34,
+            inv_mix0[b12] ^ inv_mix1[b9] ^ inv_mix2[b6] ^ inv_mix3[b3] ^ k35,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            inv_mix0[b0] ^ inv_mix1[b13] ^ inv_mix2[b10] ^ inv_mix3[b7] ^ k36,
+            inv_mix0[b4] ^ inv_mix1[b1] ^ inv_mix2[b14] ^ inv_mix3[b11] ^ k37,
+            inv_mix0[b8] ^ inv_mix1[b5] ^ inv_mix2[b2] ^ inv_mix3[b15] ^ k38,
+            inv_mix0[b12] ^ inv_mix1[b9] ^ inv_mix2[b6] ^ inv_mix3[b3] ^ k39,
+        )
+        s0 = inv_sub0[b0] ^ inv_sub1[b13] ^ inv_sub2[b10] ^ inv_sub3[b7] ^ k40
+        s1 = inv_sub0[b4] ^ inv_sub1[b1] ^ inv_sub2[b14] ^ inv_sub3[b11] ^ k41
+        s2 = inv_sub0[b8] ^ inv_sub1[b5] ^ inv_sub2[b2] ^ inv_sub3[b15] ^ k42
+        s3 = inv_sub0[b12] ^ inv_sub1[b9] ^ inv_sub2[b6] ^ inv_sub3[b3] ^ k43
+        p0 = s0 ^ d0
+        p1 = s1 ^ d1
+        p2 = s2 ^ d2
+        p3 = s3 ^ d3
+        d0, d1, d2, d3 = c0, c1, c2, c3
+        plaintext.append(_PACK(p0, p1, p2, p3))
+    return b"".join(plaintext)
+
+
+def ige_decrypt_12(data: bytes, words: Words, iv: bytes) -> bytes:
+    (
+        k0, k1, k2, k3, k4, k5, k6, k7, k8, k9, k10, k11, k12, k13, k14, k15, k16, k17, k18, k19,
+        k20, k21, k22, k23, k24, k25, k26, k27, k28, k29, k30, k31, k32, k33, k34, k35, k36, k37,
+        k38, k39, k40, k41, k42, k43, k44, k45, k46, k47, k48, k49, k50, k51,
+    ) = words
+    inv_mix0, inv_mix1, inv_mix2, inv_mix3 = INV_MIX0, INV_MIX1, INV_MIX2, INV_MIX3
+    inv_sub0, inv_sub1, inv_sub2, inv_sub3 = INV_SUB0, INV_SUB1, INV_SUB2, INV_SUB3
+    d0, d1, d2, d3 = _UNPACK(iv[:BLOCK_BYTES])
+    p0, p1, p2, p3 = _UNPACK(iv[BLOCK_BYTES:])
+    plaintext: List[bytes] = []
+    for c0, c1, c2, c3 in _WORDS.iter_unpack(data):
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            c0 ^ p0 ^ k0,
+            c1 ^ p1 ^ k1,
+            c2 ^ p2 ^ k2,
+            c3 ^ p3 ^ k3,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            inv_mix0[b0] ^ inv_mix1[b13] ^ inv_mix2[b10] ^ inv_mix3[b7] ^ k4,
+            inv_mix0[b4] ^ inv_mix1[b1] ^ inv_mix2[b14] ^ inv_mix3[b11] ^ k5,
+            inv_mix0[b8] ^ inv_mix1[b5] ^ inv_mix2[b2] ^ inv_mix3[b15] ^ k6,
+            inv_mix0[b12] ^ inv_mix1[b9] ^ inv_mix2[b6] ^ inv_mix3[b3] ^ k7,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            inv_mix0[b0] ^ inv_mix1[b13] ^ inv_mix2[b10] ^ inv_mix3[b7] ^ k8,
+            inv_mix0[b4] ^ inv_mix1[b1] ^ inv_mix2[b14] ^ inv_mix3[b11] ^ k9,
+            inv_mix0[b8] ^ inv_mix1[b5] ^ inv_mix2[b2] ^ inv_mix3[b15] ^ k10,
+            inv_mix0[b12] ^ inv_mix1[b9] ^ inv_mix2[b6] ^ inv_mix3[b3] ^ k11,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            inv_mix0[b0] ^ inv_mix1[b13] ^ inv_mix2[b10] ^ inv_mix3[b7] ^ k12,
+            inv_mix0[b4] ^ inv_mix1[b1] ^ inv_mix2[b14] ^ inv_mix3[b11] ^ k13,
+            inv_mix0[b8] ^ inv_mix1[b5] ^ inv_mix2[b2] ^ inv_mix3[b15] ^ k14,
+            inv_mix0[b12] ^ inv_mix1[b9] ^ inv_mix2[b6] ^ inv_mix3[b3] ^ k15,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            inv_mix0[b0] ^ inv_mix1[b13] ^ inv_mix2[b10] ^ inv_mix3[b7] ^ k16,
+            inv_mix0[b4] ^ inv_mix1[b1] ^ inv_mix2[b14] ^ inv_mix3[b11] ^ k17,
+            inv_mix0[b8] ^ inv_mix1[b5] ^ inv_mix2[b2] ^ inv_mix3[b15] ^ k18,
+            inv_mix0[b12] ^ inv_mix1[b9] ^ inv_mix2[b6] ^ inv_mix3[b3] ^ k19,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            inv_mix0[b0] ^ inv_mix1[b13] ^ inv_mix2[b10] ^ inv_mix3[b7] ^ k20,
+            inv_mix0[b4] ^ inv_mix1[b1] ^ inv_mix2[b14] ^ inv_mix3[b11] ^ k21,
+            inv_mix0[b8] ^ inv_mix1[b5] ^ inv_mix2[b2] ^ inv_mix3[b15] ^ k22,
+            inv_mix0[b12] ^ inv_mix1[b9] ^ inv_mix2[b6] ^ inv_mix3[b3] ^ k23,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            inv_mix0[b0] ^ inv_mix1[b13] ^ inv_mix2[b10] ^ inv_mix3[b7] ^ k24,
+            inv_mix0[b4] ^ inv_mix1[b1] ^ inv_mix2[b14] ^ inv_mix3[b11] ^ k25,
+            inv_mix0[b8] ^ inv_mix1[b5] ^ inv_mix2[b2] ^ inv_mix3[b15] ^ k26,
+            inv_mix0[b12] ^ inv_mix1[b9] ^ inv_mix2[b6] ^ inv_mix3[b3] ^ k27,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            inv_mix0[b0] ^ inv_mix1[b13] ^ inv_mix2[b10] ^ inv_mix3[b7] ^ k28,
+            inv_mix0[b4] ^ inv_mix1[b1] ^ inv_mix2[b14] ^ inv_mix3[b11] ^ k29,
+            inv_mix0[b8] ^ inv_mix1[b5] ^ inv_mix2[b2] ^ inv_mix3[b15] ^ k30,
+            inv_mix0[b12] ^ inv_mix1[b9] ^ inv_mix2[b6] ^ inv_mix3[b3] ^ k31,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            inv_mix0[b0] ^ inv_mix1[b13] ^ inv_mix2[b10] ^ inv_mix3[b7] ^ k32,
+            inv_mix0[b4] ^ inv_mix1[b1] ^ inv_mix2[b14] ^ inv_mix3[b11] ^ k33,
+            inv_mix0[b8] ^ inv_mix1[b5] ^ inv_mix2[b2] ^ inv_mix3[b15] ^ k34,
+            inv_mix0[b12] ^ inv_mix1[b9] ^ inv_mix2[b6] ^ inv_mix3[b3] ^ k35,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            inv_mix0[b0] ^ inv_mix1[b13] ^ inv_mix2[b10] ^ inv_mix3[b7] ^ k36,
+            inv_mix0[b4] ^ inv_mix1[b1] ^ inv_mix2[b14] ^ inv_mix3[b11] ^ k37,
+            inv_mix0[b8] ^ inv_mix1[b5] ^ inv_mix2[b2] ^ inv_mix3[b15] ^ k38,
+            inv_mix0[b12] ^ inv_mix1[b9] ^ inv_mix2[b6] ^ inv_mix3[b3] ^ k39,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            inv_mix0[b0] ^ inv_mix1[b13] ^ inv_mix2[b10] ^ inv_mix3[b7] ^ k40,
+            inv_mix0[b4] ^ inv_mix1[b1] ^ inv_mix2[b14] ^ inv_mix3[b11] ^ k41,
+            inv_mix0[b8] ^ inv_mix1[b5] ^ inv_mix2[b2] ^ inv_mix3[b15] ^ k42,
+            inv_mix0[b12] ^ inv_mix1[b9] ^ inv_mix2[b6] ^ inv_mix3[b3] ^ k43,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            inv_mix0[b0] ^ inv_mix1[b13] ^ inv_mix2[b10] ^ inv_mix3[b7] ^ k44,
+            inv_mix0[b4] ^ inv_mix1[b1] ^ inv_mix2[b14] ^ inv_mix3[b11] ^ k45,
+            inv_mix0[b8] ^ inv_mix1[b5] ^ inv_mix2[b2] ^ inv_mix3[b15] ^ k46,
+            inv_mix0[b12] ^ inv_mix1[b9] ^ inv_mix2[b6] ^ inv_mix3[b3] ^ k47,
+        )
+        s0 = inv_sub0[b0] ^ inv_sub1[b13] ^ inv_sub2[b10] ^ inv_sub3[b7] ^ k48
+        s1 = inv_sub0[b4] ^ inv_sub1[b1] ^ inv_sub2[b14] ^ inv_sub3[b11] ^ k49
+        s2 = inv_sub0[b8] ^ inv_sub1[b5] ^ inv_sub2[b2] ^ inv_sub3[b15] ^ k50
+        s3 = inv_sub0[b12] ^ inv_sub1[b9] ^ inv_sub2[b6] ^ inv_sub3[b3] ^ k51
+        p0 = s0 ^ d0
+        p1 = s1 ^ d1
+        p2 = s2 ^ d2
+        p3 = s3 ^ d3
+        d0, d1, d2, d3 = c0, c1, c2, c3
+        plaintext.append(_PACK(p0, p1, p2, p3))
+    return b"".join(plaintext)
+
+
+def ige_decrypt_14(data: bytes, words: Words, iv: bytes) -> bytes:
+    (
+        k0, k1, k2, k3, k4, k5, k6, k7, k8, k9, k10, k11, k12, k13, k14, k15, k16, k17, k18, k19,
+        k20, k21, k22, k23, k24, k25, k26, k27, k28, k29, k30, k31, k32, k33, k34, k35, k36, k37,
+        k38, k39, k40, k41, k42, k43, k44, k45, k46, k47, k48, k49, k50, k51, k52, k53, k54, k55,
+        k56, k57, k58, k59,
+    ) = words
+    inv_mix0, inv_mix1, inv_mix2, inv_mix3 = INV_MIX0, INV_MIX1, INV_MIX2, INV_MIX3
+    inv_sub0, inv_sub1, inv_sub2, inv_sub3 = INV_SUB0, INV_SUB1, INV_SUB2, INV_SUB3
+    d0, d1, d2, d3 = _UNPACK(iv[:BLOCK_BYTES])
+    p0, p1, p2, p3 = _UNPACK(iv[BLOCK_BYTES:])
+    plaintext: List[bytes] = []
+    for c0, c1, c2, c3 in _WORDS.iter_unpack(data):
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            c0 ^ p0 ^ k0,
+            c1 ^ p1 ^ k1,
+            c2 ^ p2 ^ k2,
+            c3 ^ p3 ^ k3,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            inv_mix0[b0] ^ inv_mix1[b13] ^ inv_mix2[b10] ^ inv_mix3[b7] ^ k4,
+            inv_mix0[b4] ^ inv_mix1[b1] ^ inv_mix2[b14] ^ inv_mix3[b11] ^ k5,
+            inv_mix0[b8] ^ inv_mix1[b5] ^ inv_mix2[b2] ^ inv_mix3[b15] ^ k6,
+            inv_mix0[b12] ^ inv_mix1[b9] ^ inv_mix2[b6] ^ inv_mix3[b3] ^ k7,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            inv_mix0[b0] ^ inv_mix1[b13] ^ inv_mix2[b10] ^ inv_mix3[b7] ^ k8,
+            inv_mix0[b4] ^ inv_mix1[b1] ^ inv_mix2[b14] ^ inv_mix3[b11] ^ k9,
+            inv_mix0[b8] ^ inv_mix1[b5] ^ inv_mix2[b2] ^ inv_mix3[b15] ^ k10,
+            inv_mix0[b12] ^ inv_mix1[b9] ^ inv_mix2[b6] ^ inv_mix3[b3] ^ k11,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            inv_mix0[b0] ^ inv_mix1[b13] ^ inv_mix2[b10] ^ inv_mix3[b7] ^ k12,
+            inv_mix0[b4] ^ inv_mix1[b1] ^ inv_mix2[b14] ^ inv_mix3[b11] ^ k13,
+            inv_mix0[b8] ^ inv_mix1[b5] ^ inv_mix2[b2] ^ inv_mix3[b15] ^ k14,
+            inv_mix0[b12] ^ inv_mix1[b9] ^ inv_mix2[b6] ^ inv_mix3[b3] ^ k15,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            inv_mix0[b0] ^ inv_mix1[b13] ^ inv_mix2[b10] ^ inv_mix3[b7] ^ k16,
+            inv_mix0[b4] ^ inv_mix1[b1] ^ inv_mix2[b14] ^ inv_mix3[b11] ^ k17,
+            inv_mix0[b8] ^ inv_mix1[b5] ^ inv_mix2[b2] ^ inv_mix3[b15] ^ k18,
+            inv_mix0[b12] ^ inv_mix1[b9] ^ inv_mix2[b6] ^ inv_mix3[b3] ^ k19,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            inv_mix0[b0] ^ inv_mix1[b13] ^ inv_mix2[b10] ^ inv_mix3[b7] ^ k20,
+            inv_mix0[b4] ^ inv_mix1[b1] ^ inv_mix2[b14] ^ inv_mix3[b11] ^ k21,
+            inv_mix0[b8] ^ inv_mix1[b5] ^ inv_mix2[b2] ^ inv_mix3[b15] ^ k22,
+            inv_mix0[b12] ^ inv_mix1[b9] ^ inv_mix2[b6] ^ inv_mix3[b3] ^ k23,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            inv_mix0[b0] ^ inv_mix1[b13] ^ inv_mix2[b10] ^ inv_mix3[b7] ^ k24,
+            inv_mix0[b4] ^ inv_mix1[b1] ^ inv_mix2[b14] ^ inv_mix3[b11] ^ k25,
+            inv_mix0[b8] ^ inv_mix1[b5] ^ inv_mix2[b2] ^ inv_mix3[b15] ^ k26,
+            inv_mix0[b12] ^ inv_mix1[b9] ^ inv_mix2[b6] ^ inv_mix3[b3] ^ k27,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            inv_mix0[b0] ^ inv_mix1[b13] ^ inv_mix2[b10] ^ inv_mix3[b7] ^ k28,
+            inv_mix0[b4] ^ inv_mix1[b1] ^ inv_mix2[b14] ^ inv_mix3[b11] ^ k29,
+            inv_mix0[b8] ^ inv_mix1[b5] ^ inv_mix2[b2] ^ inv_mix3[b15] ^ k30,
+            inv_mix0[b12] ^ inv_mix1[b9] ^ inv_mix2[b6] ^ inv_mix3[b3] ^ k31,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            inv_mix0[b0] ^ inv_mix1[b13] ^ inv_mix2[b10] ^ inv_mix3[b7] ^ k32,
+            inv_mix0[b4] ^ inv_mix1[b1] ^ inv_mix2[b14] ^ inv_mix3[b11] ^ k33,
+            inv_mix0[b8] ^ inv_mix1[b5] ^ inv_mix2[b2] ^ inv_mix3[b15] ^ k34,
+            inv_mix0[b12] ^ inv_mix1[b9] ^ inv_mix2[b6] ^ inv_mix3[b3] ^ k35,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            inv_mix0[b0] ^ inv_mix1[b13] ^ inv_mix2[b10] ^ inv_mix3[b7] ^ k36,
+            inv_mix0[b4] ^ inv_mix1[b1] ^ inv_mix2[b14] ^ inv_mix3[b11] ^ k37,
+            inv_mix0[b8] ^ inv_mix1[b5] ^ inv_mix2[b2] ^ inv_mix3[b15] ^ k38,
+            inv_mix0[b12] ^ inv_mix1[b9] ^ inv_mix2[b6] ^ inv_mix3[b3] ^ k39,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            inv_mix0[b0] ^ inv_mix1[b13] ^ inv_mix2[b10] ^ inv_mix3[b7] ^ k40,
+            inv_mix0[b4] ^ inv_mix1[b1] ^ inv_mix2[b14] ^ inv_mix3[b11] ^ k41,
+            inv_mix0[b8] ^ inv_mix1[b5] ^ inv_mix2[b2] ^ inv_mix3[b15] ^ k42,
+            inv_mix0[b12] ^ inv_mix1[b9] ^ inv_mix2[b6] ^ inv_mix3[b3] ^ k43,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            inv_mix0[b0] ^ inv_mix1[b13] ^ inv_mix2[b10] ^ inv_mix3[b7] ^ k44,
+            inv_mix0[b4] ^ inv_mix1[b1] ^ inv_mix2[b14] ^ inv_mix3[b11] ^ k45,
+            inv_mix0[b8] ^ inv_mix1[b5] ^ inv_mix2[b2] ^ inv_mix3[b15] ^ k46,
+            inv_mix0[b12] ^ inv_mix1[b9] ^ inv_mix2[b6] ^ inv_mix3[b3] ^ k47,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            inv_mix0[b0] ^ inv_mix1[b13] ^ inv_mix2[b10] ^ inv_mix3[b7] ^ k48,
+            inv_mix0[b4] ^ inv_mix1[b1] ^ inv_mix2[b14] ^ inv_mix3[b11] ^ k49,
+            inv_mix0[b8] ^ inv_mix1[b5] ^ inv_mix2[b2] ^ inv_mix3[b15] ^ k50,
+            inv_mix0[b12] ^ inv_mix1[b9] ^ inv_mix2[b6] ^ inv_mix3[b3] ^ k51,
+        )
+        b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 = _PACK(
+            inv_mix0[b0] ^ inv_mix1[b13] ^ inv_mix2[b10] ^ inv_mix3[b7] ^ k52,
+            inv_mix0[b4] ^ inv_mix1[b1] ^ inv_mix2[b14] ^ inv_mix3[b11] ^ k53,
+            inv_mix0[b8] ^ inv_mix1[b5] ^ inv_mix2[b2] ^ inv_mix3[b15] ^ k54,
+            inv_mix0[b12] ^ inv_mix1[b9] ^ inv_mix2[b6] ^ inv_mix3[b3] ^ k55,
+        )
+        s0 = inv_sub0[b0] ^ inv_sub1[b13] ^ inv_sub2[b10] ^ inv_sub3[b7] ^ k56
+        s1 = inv_sub0[b4] ^ inv_sub1[b1] ^ inv_sub2[b14] ^ inv_sub3[b11] ^ k57
+        s2 = inv_sub0[b8] ^ inv_sub1[b5] ^ inv_sub2[b2] ^ inv_sub3[b15] ^ k58
+        s3 = inv_sub0[b12] ^ inv_sub1[b9] ^ inv_sub2[b6] ^ inv_sub3[b3] ^ k59
+        p0 = s0 ^ d0
+        p1 = s1 ^ d1
+        p2 = s2 ^ d2
+        p3 = s3 ^ d3
+        d0, d1, d2, d3 = c0, c1, c2, c3
+        plaintext.append(_PACK(p0, p1, p2, p3))
+    return b"".join(plaintext)
+
+
 ENCRYPT_BLOCK: Dict[int, Callable[[bytes, Words], bytes]] = {
     10: encrypt_block_10,
     12: encrypt_block_12,
@@ -2068,4 +2652,18 @@ CTR_KEYSTREAM: Dict[int, Callable[[int, Words, int], bytes]] = {
     10: ctr_keystream_10,
     12: ctr_keystream_12,
     14: ctr_keystream_14,
+}
+
+
+IGE_ENCRYPT: Dict[int, Callable[[bytes, Words, bytes], bytes]] = {
+    10: ige_encrypt_10,
+    12: ige_encrypt_12,
+    14: ige_encrypt_14,
+}
+
+
+IGE_DECRYPT: Dict[int, Callable[[bytes, Words, bytes], bytes]] = {
+    10: ige_decrypt_10,
+    12: ige_decrypt_12,
+    14: ige_decrypt_14,
 }

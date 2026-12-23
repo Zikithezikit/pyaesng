@@ -15,8 +15,9 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `AESGCM`, with the `encrypt`, `decrypt` and `generate_key` of the class of
   that name in cryptography: the same results, nonces of 8 to 128 bytes and
   associated data.
-- `encrypt_cbc` and `decrypt_cbc` for a whole message with PKCS#7 padding, and
-  `encrypt_ctr` and `decrypt_ctr`.
+- `encrypt_cbc` and `decrypt_cbc` for a whole message with PKCS#7 padding,
+  `encrypt_ctr` and `decrypt_ctr`, and `encrypt_ige` and `decrypt_ige` for the
+  IGE mode of Telegram, with a 32-byte iv and the argument order of cryptg.
 - `ECB`, `CBC`, `CTR`, `OFB` and `CFB` for data in pieces. A `CBC`, `CTR`,
   `OFB` or `CFB` object either encrypts or decrypts. `CFB` takes data of any
   length and needs `segment_bytes`. Objects that hold a key cannot be copied or

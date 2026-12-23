@@ -34,6 +34,7 @@ from support import (
 
 KEY = seeded_bytes(1, 32)
 HEX_KEY = KEY.hex()
+IGE_IV = seeded_bytes(2, 2 * BLOCK_BYTES)
 NONCE = seeded_bytes(3, GCM_NONCE_BYTES)
 DATA = seeded_bytes(4, 3 * BLOCK_BYTES)
 SEALED = pyaesng.encrypt(DATA, KEY)
@@ -84,8 +85,8 @@ def cases() -> Iterator[Tuple[str, Case]]:
     yield "decrypt", Case(pyaesng.decrypt, {"sealed": SEALED, "key": KEY}, DECODE)
     yield "pad", Case(pyaesng.pad, {"data": DATA}, ENCODE)
     yield "unpad", Case(pyaesng.unpad, {"data": pyaesng.pad(DATA)}, DECODE)
-    for mode in ("cbc", "ctr"):
-        arguments = {"data": DATA, "key": KEY, "iv": IV}
+    for mode, iv in (("cbc", IV), ("ctr", IV), ("ige", IGE_IV)):
+        arguments = {"data": DATA, "key": KEY, "iv": iv}
         encrypt, decrypt = (getattr(pyaesng, f"{way}_{mode}") for way in ("encrypt", "decrypt"))
         yield f"encrypt_{mode}", Case(encrypt, arguments, ENCODE)
         ciphertext = encrypt(**arguments)
@@ -182,14 +183,19 @@ def test_a_key_in_hex_gets_advice(name: str, digits: int) -> None:
 @pytest.mark.parametrize("name", names_with("iv"))
 def test_an_iv_of_another_size_is_refused(name: str) -> None:
     mode = name.partition(".")[0].rpartition("_")[2].upper()
-    for size in (0, 15, 17, 32):
-        message = f"iv must be 16 bytes for {mode}, not {size}"
-        assert raised_with(name, iv=bytes(size)) == (InvalidInputError, message)
+    size = len(CASES[name].arguments["iv"])
+    for wrong_size in (0, size - 1, size + 1, 3 * BLOCK_BYTES):
+        message = f"iv must be {size} bytes for {mode}, not {wrong_size}"
+        assert raised_with(name, iv=bytes(wrong_size)) == (InvalidInputError, message)
 
 
-@pytest.mark.parametrize("name", ["ECB.encrypt", "ECB.decrypt", "CBC.encrypt", "CBC.decrypt"])
+@pytest.mark.parametrize(
+    "name",
+    ["ECB.encrypt", "ECB.decrypt", "CBC.encrypt", "CBC.decrypt", "encrypt_ige", "decrypt_ige"],
+)
 def test_part_of_a_block_is_refused(name: str) -> None:
-    message = f"data must be a multiple of 16 bytes for {name[:3]}, not 20"
+    mode = name.partition(".")[0].rpartition("_")[2].upper()
+    message = f"data must be a multiple of 16 bytes for {mode}, not 20"
     assert raised_with(name, data=DATA[:20]) == (InvalidInputError, message)
 
 
@@ -330,10 +336,12 @@ def test_a_wrong_tag_leaves_no_secrets_in_the_traceback() -> None:
     [
         partial(pyaesng.decrypt_cbc, DATA, KEY, IV[:8]),
         partial(pyaesng.decrypt_ctr, DATA, KEY, IV[:8]),
+        partial(pyaesng.decrypt_ige, DATA, KEY, IV[:8]),
+        partial(pyaesng.decrypt_ige, DATA[:20], KEY, IGE_IV),
         *[partial(make, KEY, IV[:8]) for name, make in CLASSES.items() if name != "ECB"],
     ],
 )
-def test_a_received_iv_leaves_no_key_in_the_traceback(
+def test_a_received_iv_or_a_cut_message_leaves_no_key_in_the_traceback(
     call: Callable[[], object],
 ) -> None:
     assert KEY not in local_values(call)
