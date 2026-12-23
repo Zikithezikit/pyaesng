@@ -36,7 +36,7 @@ InvalidTypeError: data must be bytes, not str. Use text.encode()
 
 ## Coming from pyaes
 
-Replace the word `pyaes` with `pyaesng` in your code. In your requirements, `pyaes==1.6.1` becomes just `pyaesng`. That's it. You'll get one warning, because the old names are deprecated.
+Replace the word `pyaes` with `pyaesng` in your code. You'll get one warning, because the old names are deprecated.
 
 ## Read more
 
