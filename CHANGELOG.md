@@ -7,6 +7,11 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `encrypt(data, key)` and `decrypt(sealed, key)`: AES-GCM with a random
+  12-byte nonce, written as the nonce, the ciphertext and a 16-byte tag.
+  `decrypt` raises `InvalidTag` for a wrong key and for changed or cut data.
+  Both refuse a 32-byte key of hex digits, which somebody forgot to decode.
+  `generate_key()` returns 32 random bytes.
 - `AESGCM`, with the `encrypt`, `decrypt` and `generate_key` of the class of
   that name in cryptography: the same results, nonces of 8 to 128 bytes and
   associated data. Its objects cannot be copied or pickled, because they hold a

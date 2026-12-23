@@ -15,7 +15,7 @@ Buffer = Union[bytes, bytearray, memoryview]
 ENCODE_TEXT = "Use text.encode()"
 DECODE_TEXT = "Decode it first, for example with base64.b64decode()"
 
-_MAKE_A_KEY = "Make one with AESGCM.generate_key(256), or from a password with hashlib.scrypt()"
+_MAKE_A_KEY = "Make one with generate_key(), or from a password with hashlib.scrypt()"
 _HEX_DIGITS = "0123456789abcdefABCDEF"
 _HEX_KEY_SIZES = {2 * size for size in ROUNDS}
 
@@ -65,6 +65,25 @@ def checked_key(key: Buffer) -> bytes:
             else _MAKE_A_KEY
         )
         raise InvalidKeyError(f"key must be 16, 24 or 32 bytes, not {len(key)}. {advice}")
+    return key
+
+
+def checked_random_key(key: Buffer) -> bytes:
+    """Copy a key to ``bytes`` and refuse one that somebody forgot to decode.
+
+    32 hex digits have the right size for a key, but only the strength of 16 bytes. A random key
+    looks like that once in 2**113 times.
+
+    Raises:
+        InvalidTypeError: The key is not bytes-like.
+        InvalidKeyError: It doesn't have 16, 24 or 32 bytes, or they are hex digits.
+    """
+    key = checked_key(key)
+    if _is_hex_key(key.decode("latin-1")):
+        raise InvalidKeyError(
+            f"key is {len(key)} hex digits, not {len(key)} random bytes. "
+            "Use bytes.fromhex(key.decode())"
+        )
     return key
 
 
