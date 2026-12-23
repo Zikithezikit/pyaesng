@@ -14,6 +14,9 @@ BLOCK_COUNTS = (0, 1, 63, 64, 65, 255, 256, 257, 1023, 1024, 1025, 3000, *TAILS)
 # More than _PADDED_FROM and less than the smallest batch, so all of them are padded.
 PADDED_BLOCKS = 40
 DATA = seeded_bytes(0, BLOCK_BYTES * max(BLOCK_COUNTS))
+CFB_BYTES = 500
+# Bytes of memory for every byte of data. One object for every segment would take twice as much.
+MAX_CFB_MEMORY = 50
 
 
 @pytest.mark.parametrize("blocks", BLOCK_COUNTS)
@@ -93,3 +96,15 @@ def test_the_inverse_schedule_is_computed_once(monkeypatch: pytest.MonkeyPatch) 
     engine.decrypt_block(bytes(BLOCK_BYTES))
     engine.decrypt_block(bytes(BLOCK_BYTES))
     assert len(inverted) == 1
+
+
+def test_cfb_with_one_byte_segments_takes_little_memory() -> None:
+    tracemalloc = pytest.importorskip("tracemalloc", reason="PyPy doesn't have it")
+    engine = Engine(DATA[:BLOCK_BYTES])
+    tracemalloc.start()
+    try:
+        engine.cfb_encrypt(DATA[:CFB_BYTES], DATA[:BLOCK_BYTES], segment_bytes=1)
+        _, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    assert peak < MAX_CFB_MEMORY * CFB_BYTES
