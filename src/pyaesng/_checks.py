@@ -13,9 +13,9 @@ Buffer = Union[bytes, bytearray, memoryview]
 
 # What to do about a str, depending on what the caller was about to do with it.
 ENCODE_TEXT = "Use text.encode()"
-DECODE_TEXT = "Decode it first, for example with base64.b64decode()"
+DECODE_TEXT = "Decode it first, with bytes.fromhex() or base64.b64decode()"
 
-_MAKE_A_KEY = "Make one with generate_key(), or from a password with hashlib.scrypt()"
+_MAKE_A_KEY = "Make one with generate_key(), or from a password with hashlib.scrypt(..., dklen=32)"
 _HEX_DIGITS = "0123456789abcdefABCDEF"
 _HEX_KEY_SIZES = {2 * size for size in ROUNDS}
 
@@ -110,7 +110,8 @@ def checked_blocks(data: Buffer, mode: str, str_advice: str) -> bytes:
     data = checked_bytes(data, "data", str_advice)
     if len(data) % BLOCK_BYTES:
         raise InvalidInputError(
-            f"data must be a multiple of {BLOCK_BYTES} bytes for {mode}, not {len(data)}"
+            f"data must be a multiple of {BLOCK_BYTES} bytes for {mode}, not {len(data)}. "
+            "Use pad() before encrypting"
         )
     return data
 

@@ -18,7 +18,7 @@ class InvalidKeyError(InvalidInputError):
 
 
 class InvalidPaddingError(AESError, ValueError):
-    """The key or the iv is not the right one, or the data was changed.
+    """The key or the iv is not the right one, or the data was changed or never padded.
 
     Whoever sent the data must not find out that this happened, see ``decrypt_cbc``.
     """
