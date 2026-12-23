@@ -12,14 +12,17 @@ from pyaesng import (
     InvalidTag,
     decrypt,
     encrypt,
+    encrypt_ctr,
     generate_key,
 )
 from support import (
     GCM_NONCE_BYTES,
+    IV,
     KEY_SIZES,
     TAG_BYTES,
     WRONG_TAG,
     exactly,
+    reference_ctr,
     reference_ecb,
     run_python,
     seeded_bytes,
@@ -177,6 +180,7 @@ def test_the_other_functions_take_32_hex_digits() -> None:
     assert AESGCM(key).encrypt(NONCE, MESSAGE, None) == sealed
     assert AESGCM(key).decrypt(NONCE, sealed, None) == MESSAGE
     assert ECB(key).encrypt(MESSAGE[:32]) == reference_ecb(key, MESSAGE[:32])
+    assert encrypt_ctr(MESSAGE, key, IV) == reference_ctr(key, IV, MESSAGE)
 
 
 def test_generate_key_gives_32_bytes_that_differ_every_time() -> None:

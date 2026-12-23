@@ -17,6 +17,13 @@ class InvalidKeyError(InvalidInputError):
     """This cannot be an AES key."""
 
 
+class InvalidPaddingError(AESError, ValueError):
+    """The key or the iv is not the right one, or the data was changed.
+
+    Whoever sent the data must not find out that this happened, see ``decrypt_cbc``.
+    """
+
+
 class InvalidTag(AESError):  # noqa: N818 -- the name cryptography has for it
     """The key, the nonce or the associated data is not the right one, or the data was changed."""
 
@@ -27,6 +34,7 @@ for _error in (
     InvalidTypeError,
     InvalidInputError,
     InvalidKeyError,
+    InvalidPaddingError,
     InvalidTag,
 ):
     _error.__module__ = __package__

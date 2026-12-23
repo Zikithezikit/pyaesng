@@ -5,11 +5,24 @@ from ._errors import (
     AESError,
     InvalidInputError,
     InvalidKeyError,
+    InvalidPaddingError,
     InvalidTag,
     InvalidTypeError,
 )
 from ._gcm import AESGCM, decrypt, encrypt, generate_key
-from ._modes import CBC, CFB, CTR, ECB, OFB
+from ._modes import (
+    CBC,
+    CFB,
+    CTR,
+    ECB,
+    OFB,
+    decrypt_cbc,
+    decrypt_ctr,
+    encrypt_cbc,
+    encrypt_ctr,
+    pad,
+    unpad,
+)
 from .aes import (
     AES,
     AESModeOfOperationCBC,
@@ -52,15 +65,22 @@ __all__ = [
     "Encrypter",
     "InvalidInputError",
     "InvalidKeyError",
+    "InvalidPaddingError",
     "InvalidTag",
     "InvalidTypeError",
     "aes",
     "blockfeeder",
     "decrypt",
+    "decrypt_cbc",
+    "decrypt_ctr",
     "decrypt_stream",
     "encrypt",
+    "encrypt_cbc",
+    "encrypt_ctr",
     "encrypt_stream",
     "generate_key",
+    "pad",
+    "unpad",
     "util",
 ]
 
