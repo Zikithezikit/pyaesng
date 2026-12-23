@@ -30,7 +30,7 @@ the changes listed in the changelog, key bytes, plaintext or keystream that
 end up in an exception or a `repr`, input that crashes or hangs the package,
 and the build and release pipeline.
 
-Out of scope: timing and cache side channels, which the README documents as a
+Out of scope: timing and cache side channels, which docs/guide.md documents as a
 known limit of AES in pure Python; the missing integrity of every mode but GCM
 (CBC, CTR, CFB, OFB, ECB and IGE do not detect changed ciphertext); misuse
 such as a reused IV or counter, or one mode object used for both directions;
