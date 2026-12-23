@@ -359,8 +359,11 @@ class AESModeOfOperationOFB(_KeystreamMode):
         return self.encrypt(ciphertext)
 
     def _add_keystream(self, blocks: int) -> None:
-        self._keystream += self._aes._engine.ofb_keystream(self._last_output_block, blocks)
-        self._last_output_block = self._keystream[-BLOCK_BYTES:]
+        keystream = self._aes._engine.ofb_keystream(self._last_output_block, blocks)
+        # The state moves first. A call that is interrupted in between then loses keystream, and the
+        # next one doesn't use it again.
+        self._last_output_block = keystream[-BLOCK_BYTES:]
+        self._keystream += keystream
 
 
 class AESModeOfOperationCTR(_KeystreamMode):
@@ -421,8 +424,10 @@ class AESModeOfOperationCTR(_KeystreamMode):
         increment = getattr(self._counter.increment, "__func__", None)
         if type(self._counter) is Counter and increment is _COUNTER_INCREMENT:
             start = int.from_bytes(_block(self._counter.value), "big")
-            self._keystream += self._aes._engine.ctr_keystream(start, blocks)
+            keystream = self._aes._engine.ctr_keystream(start, blocks)
+            # See AESModeOfOperationOFB.
             self._counter._advance(blocks)
+            self._keystream += keystream
             return
         # Any other counter may count in its own way, so it has to give every block itself.
         counter_blocks = []

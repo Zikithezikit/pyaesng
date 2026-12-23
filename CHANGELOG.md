@@ -3,6 +3,13 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Fixed
+
+- A CTR or OFB call that is interrupted, for example by Ctrl-C, can't make the
+  next call on the same object use keystream twice any more.
+
 ## 0.2.1 - 2026-12-23
 
 The code is that of 0.2.0.
