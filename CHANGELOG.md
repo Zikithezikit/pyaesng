@@ -3,6 +3,14 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Changed
+
+- The guide and the page about moving from pyaes are in the
+  [wiki](https://github.com/Zikithezikit/pyaesng/wiki), next to new pages about
+  how AES and the code work. The deprecation warning links there.
+
 ## 0.2.2 - 2026-12-23
 
 ### Fixed
