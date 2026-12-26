@@ -1,6 +1,5 @@
 import json
 import pkgutil
-import re
 from pathlib import Path
 from typing import List, Tuple
 
@@ -12,9 +11,8 @@ from support import run_python
 MESSAGE = (
     "the pyaes names (AES, AESModeOfOperationCBC, Encrypter, ...) keep working in pyaesng, but "
     "they are deprecated. The new names read and write the same data: "
-    "https://github.com/Zikithezikit/pyaesng/blob/main/docs/migration.md"
+    "https://github.com/Zikithezikit/pyaesng/wiki/Migration"
 )
-GUIDE = Path(__file__).parent.parent / "docs" / "migration.md"
 MODULES = ["pyaesng"] + [
     f"pyaesng.{module.name}" for module in pkgutil.iter_modules(pyaesng.__path__)
 ]
@@ -173,16 +171,9 @@ def test_under_w_error_every_use_of_a_pyaes_name_raises(tmp_path: Path) -> None:
     assert stdout == f"{2 * len(OLD_USES)}\n"
 
 
-def test_the_option_in_the_guide_turns_the_warning_into_an_error(tmp_path: Path) -> None:
-    option = re.findall(r'^python -W "(.*)" app\.py$', GUIDE.read_text(), re.MULTILINE)
-    assert len(option) == 1
+def test_an_option_turns_the_warning_into_an_error(tmp_path: Path) -> None:
     path = tmp_path / "app.py"
     path.write_text("import pyaesng\npyaesng.AES(bytes(16))\n")
-    result = run_python("-W", option[0], str(path))
+    result = run_python("-W", "error:the pyaes names:DeprecationWarning", str(path))
     assert result.returncode == 1
     assert "\npyaesng.PyaesDeprecationWarning: the pyaes names " in result.stderr
-
-
-def test_the_warning_links_to_a_guide_that_exists() -> None:
-    assert MESSAGE.endswith("/blob/main/docs/migration.md")
-    assert GUIDE.is_file()

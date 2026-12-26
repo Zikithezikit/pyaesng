@@ -7,14 +7,14 @@ from typing import Type
 _MESSAGE = (
     "the pyaes names (AES, AESModeOfOperationCBC, Encrypter, ...) keep working in pyaesng, but "
     "they are deprecated. The new names read and write the same data: "
-    "https://github.com/Zikithezikit/pyaesng/blob/main/docs/migration.md"
+    "https://github.com/Zikithezikit/pyaesng/wiki/Migration"
 )
 
 _warned = False
 
 
 class PyaesDeprecationWarning(DeprecationWarning):
-    """Something used the names of pyaes. ``docs/migration.md`` has the new ones."""
+    """Something used the names of pyaes. The page in the warning has the new ones."""
 
 
 PyaesDeprecationWarning.__module__ = __package__

@@ -32,6 +32,7 @@ dynamic = ["version"]
 
 [project.urls]
 Homepage = "https://github.com/Zikithezikit/pyaesng"
+Documentation = "https://github.com/Zikithezikit/pyaesng/wiki"
 Repository = "https://github.com/Zikithezikit/pyaesng"
 Issues = "https://github.com/Zikithezikit/pyaesng/issues"
 Changelog = "https://github.com/Zikithezikit/pyaesng/blob/main/CHANGELOG.md"
@@ -49,8 +50,6 @@ core-metadata-version = "2.4"
 core-metadata-version = "2.4"
 only-include = [
     "benchmarks",
-    "docs/guide.md",
-    "docs/migration.md",
     "examples",
     "scripts",
     "src",
