@@ -50,10 +50,6 @@ for mode_name in pyaesng.AESModesOfOperation:
     kw = dict(key = key)
     if mode_name in ('cbc', 'cfb', 'ofb'):
         kw['iv'] = os.urandom(16)
-    elif mode_name == 'ctr':
-        # pyaesng refuses CTR without a counter, where pyaes silently used
-        # Counter(1); each mode object needs its own, so build it per call.
-        mode = lambda key: pyaesng.AESModeOfOperationCTR(key, counter = pyaesng.Counter())
 
     encrypter = Encrypter(mode(**kw))
     ciphertext = to_bufferable('')
@@ -134,10 +130,6 @@ for mode_name in pyaesng.AESModesOfOperation:
     kw = dict(key = key)
     if mode_name in ('cbc', 'cfb', 'ofb'):
         kw['iv'] = os.urandom(16)
-    elif mode_name == 'ctr':
-        # pyaesng refuses CTR without a counter, where pyaes silently used
-        # Counter(1); each mode object needs its own, so build it per call.
-        mode = lambda key: pyaesng.AESModeOfOperationCTR(key, counter = pyaesng.Counter())
 
     moo = mode(**kw)
     output = StringIO()
