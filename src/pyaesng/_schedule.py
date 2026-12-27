@@ -84,9 +84,9 @@ def invert_schedule(words: Words) -> Words:
     """
     schedule = struct.pack(f">{len(words)}I", *words)
     middle = int.from_bytes(schedule[BLOCK_BYTES:-BLOCK_BYTES], "big")
-    times_2 = _double_each_byte(middle)
-    times_4 = _double_each_byte(times_2)
-    times_8 = _double_each_byte(times_4)
+    times_2 = double_each_byte(middle, _HIGH_BIT_OF_EACH_BYTE)
+    times_4 = double_each_byte(times_2, _HIGH_BIT_OF_EACH_BYTE)
+    times_8 = double_each_byte(times_4, _HIGH_BIT_OF_EACH_BYTE)
     times_9 = times_8 ^ middle
     times_11 = times_9 ^ times_2
     times_13 = times_9 ^ times_4
@@ -111,18 +111,21 @@ def invert_schedule(words: Words) -> Words:
     )
 
 
+def double_each_byte(packed: int, high_bits: int) -> int:
+    """Multiply every byte by 2 in GF(2^8), FIPS 197 section 4.2.
+
+    ``high_bits`` is ``0x80`` in every byte. It may have more bytes than ``packed``.
+    """
+    high = packed & high_bits
+    return (packed ^ high) << 1 ^ (high >> 7) * _REDUCTION
+
+
 def _sub_word(word: int) -> int:
     return int.from_bytes(word.to_bytes(WORD_BYTES, "big").translate(SBOX), "big")
 
 
 def _rot_word(word: int) -> int:
     return (word << 8 | word >> 24) & _WORD_MASK
-
-
-def _double_each_byte(packed: int) -> int:
-    """Multiply every byte by 2 in GF(2^8), FIPS 197 section 4.2."""
-    high = packed & _HIGH_BIT_OF_EACH_BYTE
-    return (packed ^ high) << 1 ^ (high >> 7) * _REDUCTION
 
 
 def _rotate_each_word(packed: int) -> int:

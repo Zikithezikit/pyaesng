@@ -24,8 +24,8 @@ IV = bytes(range(0xF0, 0x100))
 COUNTER_START = 5
 CFB_SEGMENT_BYTES = 4
 MODE_NAMES = ("ECB", "CBC", "CFB", "OFB", "CTR")
-# Below, at and above each batch of the engine, and where a tail starts to be padded to a batch.
-BATCH_EDGES = (0, 1, 27, 28, 63, 64, 65, 255, 256, 257, 1023, 1024, 1025)
+# Around the smallest and the largest batch of the engine, and a smaller one behind the largest.
+BATCH_EDGES = (0, 1, 3, 4, 5, 64, 1023, 1024, 1025, 1027, 1028)
 
 PACKAGE = Path(pyaesng.__file__).resolve().parent
 KEY_ADVICE = "Make one with generate_key(), or from a password with hashlib.scrypt(..., dklen=32)"
