@@ -41,6 +41,18 @@ _WRONG_TAG = "wrong key, nonce or associated data, or the data was changed"
 # R in section 6.3. GCM numbers bits from the left, so multiplying by x shifts to the right.
 _REDUCTION = 0xE1 << 8 * (BLOCK_BYTES - 1)
 
+# Building the tables for GHASH takes as long as hashing this much without them.
+_BYTES_WITHOUT_TABLES = 2048
+
+# Without tables a block is spread out: an integer with one bit of the block in the lowest bit of
+# each byte. A product of two such integers has twice as many bytes.
+_BLOCK_BITS = 8 * BLOCK_BYTES
+_SPREAD_BITS = 8 * _BLOCK_BITS
+_LOWEST_BITS = int.from_bytes(b"\x01" * _BLOCK_BITS, "big")
+_LOWEST_BITS_OF_PRODUCT = int.from_bytes(b"\x01" * 2 * _BLOCK_BITS, "big")
+_LOWER_HALF = (1 << _SPREAD_BITS) - 1
+_ZERO_DIGITS = int.from_bytes(b"0" * _BLOCK_BITS, "big")
+
 
 class AESGCM(Cipher):
     """AES-GCM with a 16-byte tag.
@@ -57,6 +69,8 @@ class AESGCM(Cipher):
     Raises:
         InvalidKeyError: The key has another size.
     """
+
+    _hashed_bytes = 0
 
     @staticmethod
     def generate_key(bit_length: int) -> bytes:
@@ -151,6 +165,12 @@ class AESGCM(Cipher):
 
     def _hash(self, blocks: bytes) -> int:
         """Compute GHASH, section 6.4."""
+        self._hashed_bytes += len(blocks)
+        if self._hashed_bytes <= _BYTES_WITHOUT_TABLES:
+            digest = 0
+            for block in _spread(blocks):
+                digest = _multiply_spread(digest ^ block, self._spread_hash_key)
+            return _gather(digest)
         t0, t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15 = self._hash_tables
         digest = 0
         for start in range(0, len(blocks), BLOCK_BYTES):
@@ -163,6 +183,10 @@ class AESGCM(Cipher):
                 ^ t8[b8] ^ t9[b9] ^ t10[b10] ^ t11[b11] ^ t12[b12] ^ t13[b13] ^ t14[b14] ^ t15[b15]
             )  # fmt: skip
         return digest
+
+    @cached_property
+    def _spread_hash_key(self) -> int:
+        return _spread(self._engine.encrypt_block(bytes(BLOCK_BYTES)))[0]
 
     @cached_property
     def _hash_tables(self) -> List[List[int]]:
@@ -244,6 +268,35 @@ def _checked_associated_data(associated_data: Optional[Buffer]) -> bytes:
     if associated_data is None:
         return b""
     return checked_bytes(associated_data, "associated_data", "Use associated_data.encode()")
+
+
+def _spread(blocks: bytes) -> List[int]:
+    """Spread out each block. Its first bit, the coefficient of x^0, goes into the lowest byte."""
+    digits = f"{int.from_bytes(blocks, 'big'):0{8 * len(blocks)}b}".encode()
+    # The digits 0 and 1 differ in the lowest bit only.
+    return [
+        int.from_bytes(digits[start : start + _BLOCK_BITS], "little") & _LOWEST_BITS
+        for start in range(0, len(digits), _BLOCK_BITS)
+    ]
+
+
+def _gather(block: int) -> int:
+    """Undo ``_spread`` for one block."""
+    return int((block | _ZERO_DIGITS).to_bytes(_BLOCK_BITS, "little"), 2)
+
+
+def _multiply_spread(left: int, right: int) -> int:
+    """Multiply two blocks in GF(2^128), section 6.3.
+
+    In the product of the integers each byte counts the pairs of bits that meet there. That is 128
+    at most, so nothing carries into the next byte, and the lowest bit is the sum modulo 2.
+    """
+    product = left * right & _LOWEST_BITS_OF_PRODUCT
+    # x^128 is x^7 + x^2 + x + 1. The first time, x^7 puts a few bits above x^127 again.
+    for _ in range(2):
+        high = product >> _SPREAD_BITS
+        product = product & _LOWER_HALF ^ high ^ high << 8 ^ high << 16 ^ high << 56
+    return product
 
 
 def _zero_padded(data: bytes) -> bytes:

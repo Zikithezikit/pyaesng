@@ -152,6 +152,24 @@ def test_the_inverse_in_the_tests_is_right() -> None:
     assert multiply(value, inverse(value)) == ONE
 
 
+@pytest.mark.parametrize(
+    ("left", "right"),
+    [
+        # All bits set, so as many pairs of them as possible meet in one place.
+        (b"\xff" * BLOCK_BYTES, b"\xff" * BLOCK_BYTES),
+        (bytes(BLOCK_BYTES), b"\xff" * BLOCK_BYTES),
+        *[
+            (seeded_bytes(seed, BLOCK_BYTES), seeded_bytes(100 + seed, BLOCK_BYTES))
+            for seed in range(20)
+        ],
+    ],
+)
+def test_the_product_of_integers_is_that_of_section_6_3(left: bytes, right: bytes) -> None:
+    product = _gcm._multiply_spread(_gcm._spread(left)[0], _gcm._spread(right)[0])
+    expected = multiply(int.from_bytes(left, "big"), int.from_bytes(right, "big"))
+    assert _gcm._gather(product) == expected
+
+
 @pytest.mark.parametrize("extra_bytes", [0, 4, 20])
 def test_the_first_counter_block_in_the_tests_is_that_of_cryptography(extra_bytes: int) -> None:
     nonce = seeded_bytes(extra_bytes, BLOCK_BYTES + extra_bytes)
@@ -322,6 +340,19 @@ def test_associated_data_that_differs_fails(aad: Optional[bytes]) -> None:
     sealed = AESGCM(KEY).encrypt(NONCE, MESSAGE, AAD)
     with pytest.raises(InvalidTag, match=exactly(WRONG_TAG)):
         AESGCM(KEY).decrypt(NONCE, sealed, aad)
+
+
+@pytest.mark.parametrize("over", [-1, 0, 1, BLOCK_BYTES])
+def test_only_longer_messages_build_the_tables(over: int) -> None:
+    # The block with the lengths is hashed as well.
+    message = seeded_bytes(over, _gcm._BYTES_WITHOUT_TABLES - BLOCK_BYTES + over)
+    aesgcm = AESGCM(KEY)
+    sealed = aesgcm.encrypt(NONCE, message, None)
+    assert sealed == aead.AESGCM(KEY).encrypt(NONCE, message, None)
+    assert ("_hash_tables" in vars(aesgcm)) == (over > 0)
+    # From here on the object has hashed enough for the tables to pay off.
+    assert aesgcm.decrypt(NONCE, sealed, None) == message
+    assert "_hash_tables" in vars(aesgcm)
 
 
 @pytest.mark.parametrize("key_size", KEY_SIZES)
