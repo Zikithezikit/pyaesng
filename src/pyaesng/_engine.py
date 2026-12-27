@@ -6,7 +6,8 @@ Fewer than ``SMALLEST_BATCH`` and the chained modes go through the tables.
 
 import sys
 from functools import cached_property
-from typing import Callable, Optional
+from io import BytesIO
+from typing import Callable, Iterator, Optional
 
 from ._batch import Batch
 from ._rounds import (
@@ -37,6 +38,15 @@ _ONES = int.from_bytes((1).to_bytes(BLOCK_BYTES, "big") * LARGEST_BATCH, "big")
 _STEPS = int.from_bytes(
     b"".join([step.to_bytes(BLOCK_BYTES, "big") for step in range(LARGEST_BATCH)]), "big"
 )
+
+
+def parts(data: bytes) -> Iterator[bytes]:
+    """Cut data into stretches of one full batch each. The last one can be shorter.
+
+    A mode that takes all of a big message at once needs four to ten times its size in memory.
+    """
+    for start in range(0, len(data), BLOCK_BYTES * LARGEST_BATCH):
+        yield data[start : start + BLOCK_BYTES * LARGEST_BATCH]
 
 
 def xor_bytes(left: bytes, right: bytes) -> bytes:
@@ -82,11 +92,20 @@ class Engine:
 
     def cbc_encrypt(self, data: bytes, iv: bytes) -> bytes:
         """Encrypt in CBC mode. The last block of the result is the next ``iv``."""
-        return CBC_ENCRYPT[self._rounds](data, self._words, iv)
+        output = BytesIO()
+        for part in parts(data):
+            ciphertext = CBC_ENCRYPT[self._rounds](part, self._words, iv)
+            output.write(ciphertext)
+            iv = ciphertext[-BLOCK_BYTES:]
+        return output.getvalue()
 
     def cbc_decrypt(self, data: bytes, iv: bytes) -> bytes:
         """Decrypt in CBC mode. The last block of ``iv + data`` is the next ``iv``."""
-        return xor_bytes(self.decrypt_blocks(data), (iv + data)[: len(data)])
+        output = BytesIO()
+        for part in parts(data):
+            output.write(xor_bytes(self.decrypt_blocks(part), (iv + part)[: len(part)]))
+            iv = part[-BLOCK_BYTES:]
+        return output.getvalue()
 
     def cfb_encrypt(self, data: bytes, register: bytes, segment_bytes: int) -> bytes:
         """Encrypt whole segments in CFB mode, SP 800-38A section 6.3.
@@ -141,6 +160,15 @@ class Engine:
         """Return keystream for OFB mode. Its last block is the next ``iv``."""
         return OFB_KEYSTREAM[self._rounds](iv, self._words, blocks)
 
+    def ctr_crypt(self, data: bytes, start: int) -> bytes:
+        """Encrypt or decrypt data of any length in CTR mode. ``start`` is the first counter."""
+        output = BytesIO()
+        for part in parts(data):
+            keystream = self.ctr_keystream(start, (len(part) + BLOCK_BYTES - 1) // BLOCK_BYTES)
+            output.write(xor_bytes(part, keystream[: len(part)]))
+            start = (start + LARGEST_BATCH) % COUNTER_LIMIT
+        return output.getvalue()
+
     def ctr_keystream(self, start: int, blocks: int) -> bytes:
         """Encrypt the counter blocks ``start``, ``start + 1`` and so on, modulo 2**128."""
         keystream = []
@@ -160,8 +188,7 @@ class Engine:
         run_block: Callable[[bytes], bytes],
     ) -> bytes:
         output = []
-        for start in range(0, len(data), BLOCK_BYTES * LARGEST_BATCH):
-            part = data[start : start + BLOCK_BYTES * LARGEST_BATCH]
+        for part in parts(data):
             blocks = len(part) // BLOCK_BYTES
             if blocks < SMALLEST_BATCH:
                 output += [

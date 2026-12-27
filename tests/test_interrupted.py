@@ -1,10 +1,10 @@
-"""Ctrl-C in the middle of a call must not make the next call use the same keystream."""
+"""Ctrl-C in the middle of a call must not spoil the next one."""
 
-from typing import Any
+from typing import Any, Iterator
 
 import pytest
 
-from pyaesng import CTR, OFB, AESModeOfOperationCTR, AESModeOfOperationOFB, Counter
+from pyaesng import CBC, CTR, OFB, AESModeOfOperationCTR, AESModeOfOperationOFB, Counter, _engine
 from support import BLOCK_BYTES, COUNTER_START, IV, KEY, seeded_bytes
 
 FIRST = seeded_bytes(1, BLOCK_BYTES)
@@ -50,3 +50,19 @@ def test_the_same_with_a_counter_of_pyaes(monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.undo()
     fresh = AESModeOfOperationCTR(KEY, Counter(COUNTER_START))
     assert cipher.encrypt(NEXT) == fresh.encrypt(NEXT)
+
+
+@pytest.mark.parametrize("method", ["encrypt", "decrypt"])
+def test_a_cbc_call_that_was_interrupted_half_way_can_be_repeated(
+    method: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def interrupted_parts(data: bytes) -> Iterator[bytes]:
+        yield data[:BLOCK_BYTES]
+        raise KeyboardInterrupt
+
+    cipher = CBC(KEY, IV)
+    monkeypatch.setattr(_engine, "parts", interrupted_parts)
+    with pytest.raises(KeyboardInterrupt):
+        getattr(cipher, method)(NEXT)
+    monkeypatch.undo()
+    assert getattr(cipher, method)(NEXT) == getattr(CBC(KEY, IV), method)(NEXT)

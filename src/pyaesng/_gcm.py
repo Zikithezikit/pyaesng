@@ -125,41 +125,46 @@ class AESGCM(Cipher):
         nonce = _checked_nonce(nonce)
         data = checked_bytes(data, "data", DECODE_TEXT)
         associated_data = _checked_associated_data(associated_data)
-        ciphertext, tag = data[:-_TAG_BYTES], data[-_TAG_BYTES:]
+        # Using the name again frees the copy with the tag, which matters for big messages.
+        data, tag = data[:-_TAG_BYTES], data[-_TAG_BYTES:]
         # Neither the right tag nor the first counter block gets a name here. Tools that log local
         # variables with a traceback would show them, and both help to forge messages.
-        if len(ciphertext) > _MAX_DATA_BYTES or not compare_digest(
-            tag, self._tag(nonce, associated_data, ciphertext)
+        if len(data) > _MAX_DATA_BYTES or not compare_digest(
+            tag, self._tag(nonce, associated_data, data)
         ):
             raise InvalidTag(_WRONG_TAG)
-        return self._crypt(nonce, ciphertext)
+        return self._crypt(nonce, data)
 
     def _first_counter(self, nonce: bytes) -> int:
         """Compute the block J0 of section 7.1, which encrypts the tag."""
         if len(nonce) == _USUAL_NONCE_BYTES:
             return int.from_bytes(nonce, "big") << _COUNTER_BITS | 1
-        return self._hash(_zero_padded(nonce) + bytes(_LENGTH_BYTES) + _bit_length(nonce))
+        return self._hash(nonce + _zero_padding(nonce) + bytes(_LENGTH_BYTES) + _bit_length(nonce))
 
     def _crypt(self, nonce: bytes, data: bytes) -> bytes:
         """XOR data with the keystream, which starts one after the first counter block."""
         first_counter = self._first_counter(nonce)
         start = (first_counter + 1) % _COUNTER_LIMIT
         nonce_bits = first_counter - first_counter % _COUNTER_LIMIT
-        blocks = (len(data) + BLOCK_BYTES - 1) // BLOCK_BYTES
         # The engine would carry into the nonce, so the counter wraps between two calls.
-        before_wrap = min(blocks, _COUNTER_LIMIT - start)
-        keystream = self._engine.ctr_keystream(nonce_bits + start, before_wrap)
-        keystream += self._engine.ctr_keystream(nonce_bits, blocks - before_wrap)
-        return xor_bytes(data, keystream[: len(data)])
+        before_wrap = BLOCK_BYTES * (_COUNTER_LIMIT - start)
+        crypt = self._engine.ctr_crypt
+        return crypt(data[:before_wrap], nonce_bits + start) + crypt(data[before_wrap:], nonce_bits)
 
     def _tag(self, nonce: bytes, associated_data: bytes, ciphertext: bytes) -> bytes:
         return xor_bytes(
             self._engine.encrypt_block(self._first_counter(nonce).to_bytes(BLOCK_BYTES, "big")),
             self._hash(
-                _zero_padded(associated_data)
-                + _zero_padded(ciphertext)
-                + _bit_length(associated_data)
-                + _bit_length(ciphertext)
+                b"".join(
+                    [
+                        associated_data,
+                        _zero_padding(associated_data),
+                        ciphertext,
+                        _zero_padding(ciphertext),
+                        _bit_length(associated_data),
+                        _bit_length(ciphertext),
+                    ]
+                )
             ).to_bytes(BLOCK_BYTES, "big"),
         )
 
@@ -299,8 +304,8 @@ def _multiply_spread(left: int, right: int) -> int:
     return product
 
 
-def _zero_padded(data: bytes) -> bytes:
-    return data + bytes(-len(data) % BLOCK_BYTES)
+def _zero_padding(data: bytes) -> bytes:
+    return bytes(-len(data) % BLOCK_BYTES)
 
 
 def _bit_length(data: bytes) -> bytes:

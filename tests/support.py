@@ -7,8 +7,9 @@ import subprocess
 import sys
 from pathlib import Path
 from types import ModuleType
-from typing import Any
+from typing import Any, Callable
 
+import pytest
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 import pyaesng
@@ -52,6 +53,17 @@ def run_python(*arguments: str) -> "subprocess.CompletedProcess[str]":
         check=False,
         env=environment,
     )
+
+
+def peak_memory(call: Callable[[], object]) -> int:
+    """Return how many bytes a call needs at most, on top of what existed before it."""
+    tracemalloc = pytest.importorskip("tracemalloc", reason="PyPy doesn't have it")
+    tracemalloc.start()
+    try:
+        call()
+        return int(tracemalloc.get_traced_memory()[1])
+    finally:
+        tracemalloc.stop()
 
 
 def random_bytes(rng: random.Random, size: int) -> bytes:
