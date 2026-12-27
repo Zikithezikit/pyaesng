@@ -34,6 +34,9 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - A `CFB` call that was interrupted, for example by Ctrl-C, can be repeated.
   Before, the next call could start with a few bytes of the interrupted one.
+- A pickled mode of the old names is small and has no private classes in it any
+  more, so later versions can load it. From 0.2.2 that only works for a mode
+  that never got more than 432 bytes in one call.
 
 ## 0.2.2 - 2026-12-23
 
