@@ -21,10 +21,10 @@ IV_BYTES = 16
 
 def key_and_iv(password: str, salt: bytes, digest: str) -> Tuple[bytes, bytes]:
     """Do what ``EVP_BytesToKey`` in OpenSSL does."""
-    both = block = b""
+    both = hashed = b""
     while len(both) < KEY_BYTES + IV_BYTES:
-        block = hashlib.new(digest, block + password.encode() + salt).digest()
-        both += block
+        hashed = hashlib.new(digest, hashed + password.encode() + salt).digest()
+        both += hashed
     return both[:KEY_BYTES], both[KEY_BYTES : KEY_BYTES + IV_BYTES]
 
 
@@ -42,6 +42,6 @@ def decrypt(data: bytes, password: str, digest: str = "md5") -> bytes:
 
 
 if __name__ == "__main__":
-    # What the command above wrote for "attack at dawn", with the password "correct horse".
+    # What openssl wrote for "attack at dawn", with the password "correct horse".
     text = "U2FsdGVkX1+vpafeVp39wb/zrSQbfQ4Ja5Ohx183nTQ="
     print(decrypt(base64.b64decode(text), "correct horse"))

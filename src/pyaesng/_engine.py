@@ -24,8 +24,9 @@ from ._schedule import BLOCK_BYTES, BLOCK_WORDS, Key, Words, expand_key, invert_
 LARGEST_BATCH = 1024
 PART_BYTES = BLOCK_BYTES * LARGEST_BATCH
 
-# With its preparation, a batch of 4 blocks takes a little less time than the tables and one of 3
-# blocks a little more. PyPy compiles the table rounds to machine code, which beats every batch.
+# A batch has to be prepared for its number of blocks. With that, 4 blocks take about as long as
+# with the tables, and 3 take longer. The next 4 take two thirds of that. PyPy compiles the table
+# rounds to machine code, which beats every batch.
 SMALLEST_BATCH = sys.maxsize if sys.implementation.name == "pypy" else 4
 
 COUNTER_LIMIT = 1 << 8 * BLOCK_BYTES

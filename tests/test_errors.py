@@ -254,6 +254,15 @@ def test_the_message_says_what_is_wrong(
     assert (type(actual), str(actual)) == (error, message)
 
 
+@pytest.mark.parametrize(
+    "call",
+    [partial(pyaesng.decrypt, SEALED[:-1], KEY), partial(pyaesng.decrypt_cbc, DATA[:20], KEY, IV)],
+    ids=["decrypt", "decrypt_cbc"],
+)
+def test_the_traceback_has_no_second_error(call: Callable[[], object]) -> None:
+    assert raised_by(call).__suppress_context__
+
+
 def backwards(data: bytes) -> memoryview:
     return memoryview(data[::-1])[::-1]
 
