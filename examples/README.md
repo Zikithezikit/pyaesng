@@ -6,6 +6,7 @@ Small scripts to run, read and copy from. They need nothing but `pip install pya
 - [login_token.py](login_token.py): a login cookie that nobody can read or change
 - [encrypted_settings.py](encrypted_settings.py): settings on disk, with the key in an environment variable
 - [openssl_file.py](openssl_file.py): read and write the files of the `openssl` command
+- [cryptojs_text.py](cryptojs_text.py): read what CryptoJS and older `openssl` commands wrote
 - [errors.py](errors.py): the mistakes everybody makes once, and what pyaesng says to them
 
 ## Code that was written for pyaes
