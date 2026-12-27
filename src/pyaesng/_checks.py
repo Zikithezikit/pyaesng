@@ -112,6 +112,12 @@ def checked_iv(iv: Buffer, mode: str, size: int = BLOCK_BYTES) -> bytes:
 def checked_blocks(data: Buffer, mode: str, str_advice: str) -> bytes:
     """Copy data to ``bytes`` that has to be whole blocks.
 
+    Args:
+        data: The argument to check.
+        mode: The name of the mode for the message.
+        str_advice: ``ENCODE_TEXT`` to encrypt, ``DECODE_TEXT`` to decrypt. The advice about a part
+            of a block depends on it too.
+
     Raises:
         InvalidTypeError: ``data`` is not bytes-like.
         InvalidInputError: It is not a multiple of 16 bytes.
