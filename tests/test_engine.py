@@ -11,6 +11,7 @@ from support import (
     BATCH_EDGES,
     COUNTER_LIMIT,
     KEY_SIZES,
+    peak_memory,
     reference_ctr,
     reference_ecb,
     seeded_bytes,
@@ -112,12 +113,8 @@ def test_the_inverse_schedule_is_computed_once(monkeypatch: pytest.MonkeyPatch) 
 
 
 def test_cfb_with_one_byte_segments_takes_little_memory() -> None:
-    tracemalloc = pytest.importorskip("tracemalloc", reason="PyPy doesn't have it")
     engine = Engine(DATA[:BLOCK_BYTES])
-    tracemalloc.start()
-    try:
-        engine.cfb_encrypt(DATA[:CFB_BYTES], DATA[:BLOCK_BYTES], segment_bytes=1)
-        _, peak = tracemalloc.get_traced_memory()
-    finally:
-        tracemalloc.stop()
+    peak = peak_memory(
+        lambda: engine.cfb_encrypt(DATA[:CFB_BYTES], DATA[:BLOCK_BYTES], segment_bytes=1)
+    )
     assert peak < MAX_CFB_MEMORY * CFB_BYTES

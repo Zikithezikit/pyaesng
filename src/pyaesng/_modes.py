@@ -3,6 +3,7 @@
 None of them notices when a ciphertext was changed. ``pyaesng.encrypt`` does.
 """
 
+from io import BytesIO
 from typing import Optional
 
 from ._checks import (
@@ -16,7 +17,7 @@ from ._checks import (
     checked_key,
 )
 from ._cipher import Cipher
-from ._engine import COUNTER_LIMIT, Engine, KeystreamMode
+from ._engine import COUNTER_LIMIT, Engine, KeystreamMode, parts
 from ._errors import AESError, InvalidInputError, InvalidPaddingError
 from ._schedule import BLOCK_BYTES
 
@@ -127,12 +128,12 @@ class CBC(_Mode):
 
     def _encrypt(self, plaintext: bytes) -> bytes:
         ciphertext = self._engine.cbc_encrypt(plaintext, self._state)
-        self._state = (self._state + ciphertext)[-BLOCK_BYTES:]
+        self._state = ciphertext[-BLOCK_BYTES:] or self._state
         return ciphertext
 
     def _decrypt(self, ciphertext: bytes) -> bytes:
         plaintext = self._engine.cbc_decrypt(ciphertext, self._state)
-        self._state = (self._state + ciphertext)[-BLOCK_BYTES:]
+        self._state = ciphertext[-BLOCK_BYTES:] or self._state
         return plaintext
 
 
@@ -194,10 +195,13 @@ class CFB(_Mode):
 
 class _StreamMode(_Mode, KeystreamMode):
     def _encrypt(self, plaintext: bytes) -> bytes:
-        return self._xor_keystream(plaintext)
+        output = BytesIO()
+        for part in parts(plaintext):
+            output.write(self._xor_keystream(part))
+        return output.getvalue()
 
     def _decrypt(self, ciphertext: bytes) -> bytes:
-        return self._xor_keystream(ciphertext)
+        return self._encrypt(ciphertext)
 
 
 class OFB(_StreamMode):

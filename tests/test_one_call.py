@@ -1,5 +1,6 @@
 import json
 import random
+from functools import partial
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
@@ -8,11 +9,14 @@ from cryptography.hazmat.primitives import padding
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 from pyaesng import (
+    AESGCM,
     CBC,
     CTR,
     InvalidPaddingError,
+    decrypt,
     decrypt_cbc,
     decrypt_ctr,
+    encrypt,
     encrypt_cbc,
     encrypt_ctr,
     pad,
@@ -25,6 +29,7 @@ from support import (
     KEY_SIZES,
     WRONG_PADDING,
     exactly,
+    peak_memory,
     random_bytes,
     reference_ctr,
     seeded_bytes,
@@ -41,6 +46,7 @@ WYCHEPROOF_CASES: List[Dict[str, Any]] = [
 KEY = seeded_bytes(1, max(KEY_SIZES))
 IV = seeded_bytes(2, BLOCK_BYTES)
 MESSAGE = seeded_bytes(3, 3 * BLOCK_BYTES + 5)
+BIG_MESSAGE = seeded_bytes(4, 1 << 20)
 
 ONE_CALL: Dict[str, Callable[..., bytes]] = {
     "encrypt_cbc": encrypt_cbc,
@@ -209,3 +215,19 @@ def test_the_one_call_functions_take_data_key_and_iv_by_name(name: str) -> None:
     function = ONE_CALL[name]
     data = encrypt_cbc(MESSAGE, KEY, IV) if name == "decrypt_cbc" else MESSAGE
     assert function(data=data, key=KEY, iv=IV) == function(data, KEY, IV)
+
+
+@pytest.mark.parametrize("name", ["encrypt", "decrypt", "encrypt_ctr", "decrypt_cbc"])
+def test_a_big_message_takes_less_than_four_times_its_memory(
+    name: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # GHASH itself needs no memory, but seconds when every integer is traced.
+    monkeypatch.setattr(AESGCM, "_hash", lambda *_: 0)
+    padded = reference_pad(BIG_MESSAGE)
+    call = {
+        "encrypt": partial(encrypt, BIG_MESSAGE, KEY),
+        "decrypt": partial(decrypt, encrypt(BIG_MESSAGE, KEY), KEY),
+        "encrypt_ctr": partial(encrypt_ctr, BIG_MESSAGE, KEY, IV),
+        "decrypt_cbc": partial(decrypt_cbc, reference_cbc(KEY, IV, "encrypt", padded), KEY, IV),
+    }[name]
+    assert peak_memory(call) < 4 * len(BIG_MESSAGE)

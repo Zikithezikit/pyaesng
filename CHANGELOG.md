@@ -10,6 +10,9 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The guide and the page about moving from pyaes are in the
   [wiki](https://github.com/Zikithezikit/pyaesng/wiki), next to new pages about
   how AES and the code work. The deprecation warning links there.
+- Big messages take less memory. `encrypt` needs twice the size of the message
+  and not 4 times, `decrypt` 2 to 3 times and not 6, and `encrypt_cbc` twice and
+  not 10 times.
 - The error for data that isn't whole blocks no longer says to pad it when you
   decrypt. It says that the data was cut off or is still Base64, in
   `decrypt_cbc` too.
