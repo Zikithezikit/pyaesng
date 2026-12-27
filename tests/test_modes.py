@@ -239,6 +239,18 @@ def test_a_mode_copied_in_mid_stream_goes_on_from_there(
 
 
 @pytest.mark.parametrize("name", MODE_NAMES)
+def test_a_pickle_has_no_prepared_batches_in_it(name: str) -> None:
+    data = MESSAGE[: len(MESSAGE) // BLOCK_BYTES * BLOCK_BYTES]
+    mode = make_mode(pyaesng, name)
+    mode.encrypt(data)
+    mode.decrypt(data)
+    pickled = pickle.dumps(mode)
+    assert b"pyaesng._batch" not in pickled
+    copied = pickle.loads(pickled)  # noqa: S301 -- our own object
+    assert copied.encrypt(data) == mode.encrypt(data)
+
+
+@pytest.mark.parametrize("name", MODE_NAMES)
 def test_a_new_cipher_object_is_used_from_then_on(name: str) -> None:
     chunk = MESSAGE[: CHUNK_BYTES[name]]
     outputs = []
