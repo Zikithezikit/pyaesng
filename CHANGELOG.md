@@ -3,20 +3,33 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 0.2.3 - 2026-12-27
 
 ### Added
 
 - `examples/cryptojs_text.py`, which reads what CryptoJS and `openssl enc`
   without `-pbkdf2` wrote.
+- The pages of the wiki are also a
+  [website](https://zikithezikit.github.io/pyaesng/), where search engines find
+  them.
 
 ### Changed
 
+- Short messages are faster. On Python 3.13 `encrypt` takes 0.08 ms for
+  16 bytes and 0.13 ms for 100, with 0.2.2 it was 0.30 and 0.38. CTR, ECB and
+  the decryption of CBC and CFB get fast from 4 blocks on and not from 28. With
+  440 bytes `encrypt_ctr` and `decrypt_cbc` take a third of the time. On PyPy
+  only AES-GCM is faster.
+- Long messages are 1.1 to 1.5 times as fast in the same modes, except on
+  Python 3.13, where they take as long as before.
+- Big messages take less memory. `encrypt`, `decrypt` and `encrypt_cbc` need
+  about twice the size of the message. Before it was 4, 6 and 10 times.
 - The guide and the page about moving from pyaes are in the
   [wiki](https://github.com/Zikithezikit/pyaesng/wiki), next to new pages about
   how AES and the code work. The deprecation warning links there.
-- Big messages take less memory. `encrypt`, `decrypt` and `encrypt_cbc` need
-  about twice the size of the message. Before it was 4, 6 and 10 times.
+
+### Fixed
+
 - The error for data that isn't whole blocks no longer says to pad it when you
   decrypt. It says that the data was cut off or is still Base64, in
   `decrypt_cbc` too.
@@ -24,19 +37,12 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   a password. `hashlib.scrypt(..., dklen=32)`, as it said before, doesn't run.
 - mypy and pyright accept `mmap`, `array` and every other buffer in the new API.
   At run time they always worked.
-- Short messages are faster with AES-GCM. On Python 3.13 `encrypt` takes a
-  quarter of the time for 16 bytes and less than half for 100.
-- CTR, ECB, AES-GCM and the decryption of CBC and CFB no longer need 28 blocks
-  to get fast, but 4. With 440 bytes `encrypt_ctr` and `decrypt_cbc` are almost
-  3 times as fast and `encrypt` twice.
-
-### Fixed
-
 - A `CFB` call that was interrupted, for example by Ctrl-C, can be repeated.
   Before, the next call could start with a few bytes of the interrupted one.
-- A pickled mode of the old names is small and has no private classes in it any
-  more, so later versions can load it. From 0.2.2 that only works for a mode
-  that never got more than 432 bytes in one call.
+- A pickled mode of the old names takes about 500 bytes and no longer has the
+  prepared round keys in it, up to 250 KB that only the same version can load.
+  A pickle from 0.2.2 loads here unless the mode got 28 blocks or more in one
+  call, or 28 segments to decrypt with CFB.
 
 ## 0.2.2 - 2026-12-23
 
