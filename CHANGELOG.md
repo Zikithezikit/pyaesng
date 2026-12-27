@@ -10,6 +10,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The guide and the page about moving from pyaes are in the
   [wiki](https://github.com/Zikithezikit/pyaesng/wiki), next to new pages about
   how AES and the code work. The deprecation warning links there.
+- Short messages are faster with AES-GCM. On Python 3.13 `encrypt` takes a
+  quarter of the time for 16 bytes and less than half for 100.
 
 ## 0.2.2 - 2026-12-23
 
