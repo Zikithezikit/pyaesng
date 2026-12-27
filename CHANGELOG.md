@@ -10,6 +10,11 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The guide and the page about moving from pyaes are in the
   [wiki](https://github.com/Zikithezikit/pyaesng/wiki), next to new pages about
   how AES and the code work. The deprecation warning links there.
+- The error for data that isn't whole blocks no longer says to pad it when you
+  decrypt. It says that the data was cut off or is still Base64, in
+  `decrypt_cbc` too.
+- The error for a key of the wrong size links to the lines that make a key from
+  a password. `hashlib.scrypt(..., dklen=32)`, as it said before, doesn't run.
 - Short messages are faster with AES-GCM. On Python 3.13 `encrypt` takes a
   quarter of the time for 16 bytes and less than half for 100.
 - CTR, ECB, AES-GCM and the decryption of CBC and CFB no longer need 28 blocks

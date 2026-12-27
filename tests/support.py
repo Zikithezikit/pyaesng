@@ -28,7 +28,11 @@ MODE_NAMES = ("ECB", "CBC", "CFB", "OFB", "CTR")
 BATCH_EDGES = (0, 1, 3, 4, 5, 64, 1023, 1024, 1025, 1027, 1028)
 
 PACKAGE = Path(pyaesng.__file__).resolve().parent
-KEY_ADVICE = "Make one with generate_key(), or from a password with hashlib.scrypt(..., dklen=32)"
+KEY_ADVICE = (
+    "Make one with generate_key(), or from a password with hashlib.scrypt as in "
+    "https://github.com/Zikithezikit/pyaesng/wiki/Guide#keys"
+)
+CUT_OFF_ADVICE = "It was cut off, or it still needs base64.b64decode()"
 WRONG_PADDING = "the padding is wrong: wrong key or iv, or the data was changed or never padded"
 WRONG_TAG = "wrong key, nonce or associated data, or the data was changed"
 
