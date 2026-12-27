@@ -26,7 +26,7 @@ COUNTER_START = 5
 CFB_SEGMENT_BYTES = 4
 MODE_NAMES = ("ECB", "CBC", "CFB", "OFB", "CTR")
 # Around the smallest and the largest batch of the engine, and a smaller one behind the largest.
-BATCH_EDGES = (0, 1, 3, 4, 5, 64, 511, 512, 513, 515, 516, 1025)
+BATCH_EDGES = (0, 1, 3, 4, 5, 64, 511, 512, 513, 515, 516, 1023, 1024, 1025)
 
 PACKAGE = Path(pyaesng.__file__).resolve().parent
 KEY_ADVICE = (

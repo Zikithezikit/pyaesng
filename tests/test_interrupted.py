@@ -1,6 +1,6 @@
 """Ctrl-C in the middle of a call must not spoil the next one."""
 
-from typing import Any, Iterator
+from typing import Any, Iterator, List
 
 import pytest
 
@@ -87,3 +87,17 @@ def test_an_interrupted_cfb_call_can_be_repeated(method: str, segment_bytes: int
         getattr(cipher, method)(data)
     fresh = CFB(KEY, IV, segment_bytes=segment_bytes)
     assert getattr(cipher, method)(data) == getattr(fresh, method)(data)
+
+
+def test_a_cfb_call_moves_its_state_in_one_step() -> None:
+    assigned: List[str] = []
+
+    class WatchedCFB(CFB):
+        def __setattr__(self, name: str, value: object) -> None:
+            assigned.append(name)
+            super().__setattr__(name, value)
+
+    cipher = WatchedCFB(KEY, IV, segment_bytes=5)
+    assigned.clear()
+    cipher.encrypt(NEXT[:-1])
+    assert assigned == ["_direction", "_state"]
