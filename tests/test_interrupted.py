@@ -69,12 +69,13 @@ def test_a_cbc_call_that_was_interrupted_half_way_can_be_repeated(
         yield data[:BLOCK_BYTES]
         raise KeyboardInterrupt
 
+    data = seeded_bytes(3, _engine.PART_BYTES + BLOCK_BYTES)
     cipher = CBC(KEY, IV)
     monkeypatch.setattr(_engine, "parts", interrupted_parts)
     with pytest.raises(KeyboardInterrupt):
-        getattr(cipher, method)(NEXT)
+        getattr(cipher, method)(data)
     monkeypatch.undo()
-    assert getattr(cipher, method)(NEXT) == getattr(CBC(KEY, IV), method)(NEXT)
+    assert getattr(cipher, method)(data) == getattr(CBC(KEY, IV), method)(data)
 
 
 @pytest.mark.parametrize("segment_bytes", [1, 5, BLOCK_BYTES])
