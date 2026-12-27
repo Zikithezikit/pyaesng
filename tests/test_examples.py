@@ -12,6 +12,7 @@ from typing import Dict
 import pyaes
 import pytest
 
+import cryptojs_text
 import encrypted_settings
 import login_token
 import openssl_file
@@ -27,6 +28,7 @@ EXAMPLES = Path(__file__).parent.parent / "examples"
 SCRIPTS = sorted(path.relative_to(EXAMPLES).as_posix() for path in EXAMPLES.rglob("*.py"))
 # What each script prints when it runs without arguments. The others need some.
 OUTPUT = {
+    "cryptojs_text.py": "b'attack at dawn'",
     "errors.py": "InvalidTag: wrong key, or the data was changed",
     "login_token.py": "logged in: dana",
     "openssl_file.py": "b'attack at dawn'\nwrong password: ",
@@ -44,6 +46,11 @@ MESSAGE = b"attack at dawn"
 PASSWORD = "correct horse"  # noqa: S105
 # openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -pass pass:"correct horse" | base64
 FROM_OPENSSL = base64.b64decode("U2FsdGVkX1/g6B7K4l4uQAuP6IS0hQNLiOTMRxTaaN0=")
+# The same without -pbkdf2 and -iter, but with -md. CryptoJS does what openssl does with MD5.
+FROM_OLD_OPENSSL = {
+    "md5": base64.b64decode("U2FsdGVkX1+vpafeVp39wb/zrSQbfQ4Ja5Ohx183nTQ="),
+    "sha256": base64.b64decode("U2FsdGVkX1/9UoLcrVTcXI4FyIWwxe2c6WKXzz6tjkc="),
+}
 SIZES = (0, 1, 15, 16, 17, 100)
 
 
@@ -171,6 +178,16 @@ def test_openssl_files_can_be_read_and_written() -> None:
         openssl_file.decrypt(FROM_OPENSSL, "battery staple")
     with pytest.raises(ValueError, match="not from openssl"):
         openssl_file.decrypt(MESSAGE, PASSWORD)
+
+
+@pytest.mark.parametrize("digest", FROM_OLD_OPENSSL)
+def test_texts_of_cryptojs_and_older_openssl_files_can_be_read(digest: str) -> None:
+    secret = FROM_OLD_OPENSSL[digest]
+    assert cryptojs_text.decrypt(secret, PASSWORD, digest) == MESSAGE
+    with pytest.raises(pyaesng.InvalidPaddingError):
+        cryptojs_text.decrypt(secret, "battery staple", digest)
+    with pytest.raises(ValueError, match="not from CryptoJS"):
+        cryptojs_text.decrypt(MESSAGE, PASSWORD, digest)
 
 
 # With pyaes in its place, the old code shows that it really was written for pyaes.

@@ -5,6 +5,11 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+### Added
+
+- `examples/cryptojs_text.py`, which reads what CryptoJS and `openssl enc`
+  without `-pbkdf2` wrote.
+
 ### Changed
 
 - The guide and the page about moving from pyaes are in the
