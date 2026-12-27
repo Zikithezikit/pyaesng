@@ -21,7 +21,9 @@ from ._rounds import (
 )
 from ._schedule import BLOCK_BYTES, BLOCK_WORDS, Key, Words, expand_key, invert_schedule
 
-LARGEST_BATCH = 1024
+# Twice as many blocks are 2 to 3 percent faster in a long message. But preparing for them takes a
+# quarter of the time of a single call with 16 KB, and twice the memory.
+LARGEST_BATCH = 512
 PART_BYTES = BLOCK_BYTES * LARGEST_BATCH
 
 # A batch has to be prepared for its number of blocks. With that, 4 blocks take about as long as
@@ -62,7 +64,7 @@ class Engine:
     """AES with one key, for any number of blocks.
 
     The methods take and return whole blocks as ``bytes`` and leave checking to the caller. The
-    largest batch and the last smaller one stay prepared, which takes up to 600 KB for AES-256.
+    largest batch and the last smaller one stay prepared, which takes up to 300 KB for AES-256.
     """
 
     _smaller_batch: Optional[Batch] = None

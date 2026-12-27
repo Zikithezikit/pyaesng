@@ -44,7 +44,7 @@ def test_ctr_keystream_matches_cryptography(key_size: int, blocks: int) -> None:
 
 
 @pytest.mark.parametrize("wrapped", [1, 2, 3])
-@pytest.mark.parametrize("blocks", [4, 5, 64, 1024, 1025, 1028])
+@pytest.mark.parametrize("blocks", [4, 5, 64, 512, 513, 516, 1025])
 def test_a_keystream_wraps_to_zero_inside_a_batch(blocks: int, wrapped: int) -> None:
     key = seeded_bytes(blocks, max(KEY_SIZES))
     start = COUNTER_LIMIT - blocks + wrapped
