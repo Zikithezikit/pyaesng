@@ -11,7 +11,7 @@ GAP = 2
 CORNER = 4
 GRID_LINES = 4
 # What the distance between two grid lines may stand for, in MB/s.
-GRID_STEPS = (1, 2, 3, 5, 10, 20, 50)
+GRID_STEPS = (1, 2, 3, 4, 5, 10, 20, 50)
 # From a grid line to its number, from a column to its gain, and from BOTTOM to the text below.
 TO_NUMBER, TO_GAIN, TO_NAME, TO_DETAIL = 10, 9, 24, 43
 

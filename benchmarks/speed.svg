@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" viewBox="0 0 760 420" role="img">
-<title>Up to 23x faster than pyaes</title>
+<title>Up to 25x faster than pyaes</title>
 <style>
 text { font: 14px system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #666 }
 .title { font-size: 21px }
@@ -24,7 +24,7 @@ text { fill: #9c9c9c }
 }
 </style>
 <rect class="card" x=".5" y=".5" width="759" height="419" rx="10"/>
-<text class="title" x="24" y="40">Up to 23x faster than pyaes</text>
+<text class="title" x="24" y="40">Up to 25x faster than pyaes</text>
 <text x="24" y="64">MB/s on CPython 3.13</text>
 <rect class="pyaes" x="576" y="29" width="13" height="13" rx="3"/>
 <text x="595" y="40">pyaes</text>
@@ -33,51 +33,51 @@ text { fill: #9c9c9c }
 <path class="base" d="M54 352.0H738"/>
 <text class="number" x="44.0" y="352.0">0</text>
 <path class="grid" d="M54 292.0H738"/>
-<text class="number" x="44.0" y="292.0">3</text>
+<text class="number" x="44.0" y="292.0">4</text>
 <path class="grid" d="M54 232.0H738"/>
-<text class="number" x="44.0" y="232.0">6</text>
+<text class="number" x="44.0" y="232.0">8</text>
 <path class="grid" d="M54 172.0H738"/>
-<text class="number" x="44.0" y="172.0">9</text>
+<text class="number" x="44.0" y="172.0">12</text>
 <path class="grid" d="M54 112.0H738"/>
-<text class="number" x="44.0" y="112.0">12</text>
-<path class="pyaes" d="M69.8 352v-5.5q0 -4 4 -4h18q4 0 4 4v5.5z"/>
-<path class="pyaesng" d="M97.8 352v-16.8q0 -4 4 -4h18q4 0 4 4v16.8z"/>
-<text class="gain" x="110.8" y="322.2">2.2x</text>
+<text class="number" x="44.0" y="112.0">16</text>
+<path class="pyaes" d="M69.8 352v-3.2q0 -4 4 -4h18q4 0 4 4v3.2z"/>
+<path class="pyaesng" d="M97.8 352v-11.5q0 -4 4 -4h18q4 0 4 4v11.5z"/>
+<text class="gain" x="110.8" y="327.5">2.2x</text>
 <text class="name" x="96.8" y="376.0">Telethon</text>
 <text class="detail" x="96.8" y="395.0">IGE loop</text>
-<path class="pyaes" d="M155.2 352v-5.9q0 -4 4 -4h18q4 0 4 4v5.9z"/>
-<path class="pyaesng" d="M183.2 352v-19.1q0 -4 4 -4h18q4 0 4 4v19.1z"/>
-<text class="gain" x="196.2" y="319.9">2.3x</text>
+<path class="pyaes" d="M155.2 352v-3.5q0 -4 4 -4h18q4 0 4 4v3.5z"/>
+<path class="pyaesng" d="M183.2 352v-13.2q0 -4 4 -4h18q4 0 4 4v13.2z"/>
+<text class="gain" x="196.2" y="325.8">2.3x</text>
 <text class="name" x="182.2" y="376.0">AES</text>
 <text class="detail" x="182.2" y="395.0">one block</text>
-<path class="pyaes" d="M240.8 352v-5.6q0 -4 4 -4h18q4 0 4 4v5.6z"/>
-<path class="pyaesng" d="M268.8 352v-20.6q0 -4 4 -4h18q4 0 4 4v20.6z"/>
-<text class="gain" x="281.8" y="318.4">2.6x</text>
+<path class="pyaes" d="M240.8 352v-3.2q0 -4 4 -4h18q4 0 4 4v3.2z"/>
+<path class="pyaesng" d="M268.8 352v-14.4q0 -4 4 -4h18q4 0 4 4v14.4z"/>
+<text class="gain" x="281.8" y="324.6">2.6x</text>
 <text class="name" x="267.8" y="376.0">IGE</text>
 <text class="detail" x="267.8" y="395.0">encrypt_ige</text>
-<path class="pyaes" d="M326.2 352v-5.8q0 -4 4 -4h18q4 0 4 4v5.8z"/>
-<path class="pyaesng" d="M354.2 352v-21.3q0 -4 4 -4h18q4 0 4 4v21.3z"/>
-<text class="gain" x="367.2" y="317.7">2.6x</text>
+<path class="pyaes" d="M326.2 352v-3.3q0 -4 4 -4h18q4 0 4 4v3.3z"/>
+<path class="pyaesng" d="M354.2 352v-14.8q0 -4 4 -4h18q4 0 4 4v14.8z"/>
+<text class="gain" x="367.2" y="324.2">2.6x</text>
 <text class="name" x="353.2" y="376.0">CBC encrypt</text>
 <text class="detail" x="353.2" y="395.0">16 KB</text>
-<path class="pyaes" d="M411.8 352v-5.7q0 -4 4 -4h18q4 0 4 4v5.7z"/>
-<path class="pyaesng" d="M439.8 352v-62.9q0 -4 4 -4h18q4 0 4 4v62.9z"/>
-<text class="gain" x="452.8" y="276.1">6.9x</text>
+<path class="pyaes" d="M411.8 352v-3.3q0 -4 4 -4h18q4 0 4 4v3.3z"/>
+<path class="pyaesng" d="M439.8 352v-80.8q0 -4 4 -4h18q4 0 4 4v80.8z"/>
+<text class="gain" x="452.8" y="258.2">12x</text>
 <text class="name" x="438.8" y="376.0">CTR</text>
 <text class="detail" x="438.8" y="395.0">1 KB</text>
-<path class="pyaes" d="M497.2 352v-5.9q0 -4 4 -4h18q4 0 4 4v5.9z"/>
-<path class="pyaesng" d="M525.2 352v-184.0q0 -4 4 -4h18q4 0 4 4v184.0z"/>
-<text class="gain" x="538.2" y="155.0">19x</text>
+<path class="pyaes" d="M497.2 352v-3.5q0 -4 4 -4h18q4 0 4 4v3.5z"/>
+<path class="pyaesng" d="M525.2 352v-147.7q0 -4 4 -4h18q4 0 4 4v147.7z"/>
+<text class="gain" x="538.2" y="191.3">20x</text>
 <text class="name" x="524.2" y="376.0">CTR</text>
 <text class="detail" x="524.2" y="395.0">16 KB</text>
-<path class="pyaes" d="M582.8 352v-6.4q0 -4 4 -4h18q4 0 4 4v6.4z"/>
-<path class="pyaesng" d="M610.8 352v-189.4q0 -4 4 -4h18q4 0 4 4v189.4z"/>
-<text class="gain" x="623.8" y="149.6">19x</text>
+<path class="pyaes" d="M582.8 352v-3.7q0 -4 4 -4h18q4 0 4 4v3.7z"/>
+<path class="pyaesng" d="M610.8 352v-151.5q0 -4 4 -4h18q4 0 4 4v151.5z"/>
+<text class="gain" x="623.8" y="187.5">20x</text>
 <text class="name" x="609.8" y="376.0">CBC decrypt</text>
 <text class="detail" x="609.8" y="395.0">512 KB</text>
-<path class="pyaes" d="M668.2 352v-6.0q0 -4 4 -4h18q4 0 4 4v6.0z"/>
-<path class="pyaesng" d="M696.2 352v-228.2q0 -4 4 -4h18q4 0 4 4v228.2z"/>
-<text class="gain" x="709.2" y="110.8">23x</text>
+<path class="pyaes" d="M668.2 352v-3.4q0 -4 4 -4h18q4 0 4 4v3.4z"/>
+<path class="pyaesng" d="M696.2 352v-179.5q0 -4 4 -4h18q4 0 4 4v179.5z"/>
+<text class="gain" x="709.2" y="159.5">25x</text>
 <text class="name" x="695.2" y="376.0">CTR</text>
 <text class="detail" x="695.2" y="395.0">512 KB</text>
 </svg>
