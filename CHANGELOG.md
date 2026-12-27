@@ -12,6 +12,9 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   how AES and the code work. The deprecation warning links there.
 - Short messages are faster with AES-GCM. On Python 3.13 `encrypt` takes a
   quarter of the time for 16 bytes and less than half for 100.
+- CTR, ECB, AES-GCM and the decryption of CBC and CFB no longer need 28 blocks
+  to get fast, but 4. With 440 bytes `encrypt_ctr` and `decrypt_cbc` are almost
+  3 times as fast and `encrypt` twice.
 
 ## 0.2.2 - 2026-12-23
 

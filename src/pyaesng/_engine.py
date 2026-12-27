@@ -1,16 +1,14 @@
-"""Chooses between the table rounds and the bitsliced cipher.
+"""Chooses between batches and the table rounds.
 
-Blocks that don't depend on each other go through ``Bitslice``, always in the largest batch that
-fits. A tail of ``_PADDED_FROM`` blocks or more is padded to fill the smallest batch. Shorter tails
-and the chained modes go through the tables.
+Blocks that don't depend on each other go through ``Batch``, up to ``LARGEST_BATCH`` at a time.
+Fewer than ``SMALLEST_BATCH`` and the chained modes go through the tables.
 """
 
 import sys
 from functools import cached_property
-from itertools import repeat
-from typing import Dict, Iterator, List, Tuple
+from typing import Callable, Optional
 
-from ._bitslice import Bitslice
+from ._batch import Batch
 from ._rounds import (
     CBC_ENCRYPT,
     CTR_KEYSTREAM,
@@ -24,13 +22,9 @@ from ._schedule import BLOCK_BYTES, BLOCK_WORDS, Key, Words, expand_key, invert_
 
 LARGEST_BATCH = 1024
 
-# PyPy compiles the table rounds to machine code, which beats its big integers several times
-# over, so nothing is bitsliced there.
-LANES: Tuple[int, ...] = () if sys.implementation.name == "pypy" else (LARGEST_BATCH, 256, 64)
-
-# The smallest batch takes as long as 17 to 29 blocks through the tables. That depends on the Python
-# version, the key size, the direction and whether the round keys are ready.
-_PADDED_FROM = 28
+# With its preparation, a batch of 4 blocks takes a little less time than the tables and one of 3
+# blocks a little more. PyPy compiles the table rounds to machine code, which beats every batch.
+SMALLEST_BATCH = sys.maxsize if sys.implementation.name == "pypy" else 4
 
 COUNTER_LIMIT = 1 << 8 * BLOCK_BYTES
 
@@ -38,14 +32,11 @@ COUNTER_LIMIT = 1 << 8 * BLOCK_BYTES
 # many segments at a time keep the memory in bounds and fill the largest batch.
 _CFB_WINDOW = LARGEST_BATCH
 
-# For each batch size, blocks that all hold 1, and blocks that count up from 0.
-_COUNTER_STEPS = {
-    lanes: (
-        int.from_bytes((1).to_bytes(BLOCK_BYTES, "big") * lanes, "big"),
-        int.from_bytes(b"".join([n.to_bytes(BLOCK_BYTES, "big") for n in range(lanes)]), "big"),
-    )
-    for lanes in LANES
-}
+# Blocks that all hold 1, and blocks that count up from 0. A shift to the right drops the last ones.
+_ONES = int.from_bytes((1).to_bytes(BLOCK_BYTES, "big") * LARGEST_BATCH, "big")
+_STEPS = int.from_bytes(
+    b"".join([step.to_bytes(BLOCK_BYTES, "big") for step in range(LARGEST_BATCH)]), "big"
+)
 
 
 def xor_bytes(left: bytes, right: bytes) -> bytes:
@@ -57,17 +48,21 @@ class Engine:
     """AES with one key, for any number of blocks.
 
     The methods take and return whole blocks as ``bytes`` and leave checking to the caller. The
-    round keys for a batch size stay prepared, about 380 KB for AES-256 when all sizes are used.
+    largest batch and the last smaller one stay prepared, which takes up to 600 KB for AES-256.
     """
 
     def __init__(self, key: Key) -> None:
         self._words = expand_key(key)
         self._rounds = len(self._words) // BLOCK_WORDS - 1
-        self._bitslices: Dict[int, Bitslice] = {}
+        self._smaller_batch: Optional[Batch] = None
 
     @cached_property
     def _inverse_words(self) -> Words:
         return invert_schedule(self._words)
+
+    @cached_property
+    def _largest_batch(self) -> Batch:
+        return Batch(self._words, LARGEST_BATCH)
 
     def encrypt_block(self, block: bytes) -> bytes:
         """Encrypt one block with the tables."""
@@ -79,19 +74,11 @@ class Engine:
 
     def encrypt_blocks(self, data: bytes) -> bytes:
         """Encrypt any number of blocks, each on its own."""
-        batches, blocks = self._split(data)
-        return b"".join(
-            [bitslice.encrypt(batch) for bitslice, batch in batches]
-            + [self.encrypt_block(block) for block in blocks]
-        )[: len(data)]
+        return self._in_batches(data, Batch.encrypt, self.encrypt_block)
 
     def decrypt_blocks(self, data: bytes) -> bytes:
         """Decrypt any number of blocks, each on its own."""
-        batches, blocks = self._split(data)
-        return b"".join(
-            [bitslice.decrypt(batch) for bitslice, batch in batches]
-            + [self.decrypt_block(block) for block in blocks]
-        )[: len(data)]
+        return self._in_batches(data, Batch.decrypt, self.decrypt_block)
 
     def cbc_encrypt(self, data: bytes, iv: bytes) -> bytes:
         """Encrypt in CBC mode. The last block of the result is the next ``iv``."""
@@ -157,33 +144,42 @@ class Engine:
     def ctr_keystream(self, start: int, blocks: int) -> bytes:
         """Encrypt the counter blocks ``start``, ``start + 1`` and so on, modulo 2**128."""
         keystream = []
-        missing = blocks
-        for lanes in _batch_sizes(blocks):
-            keystream.append(self._bitslice(lanes).encrypt(_counter_blocks(start, lanes)))
-            start = (start + lanes) % COUNTER_LIMIT
-            missing -= lanes
-        if missing > 0:
-            keystream.append(CTR_KEYSTREAM[self._rounds](start, self._words, missing))
-        return b"".join(keystream)[: BLOCK_BYTES * blocks]
+        while blocks >= SMALLEST_BATCH:
+            batch = self._batch(min(blocks, LARGEST_BATCH))
+            keystream.append(batch.encrypt(_counter_blocks(start, batch.blocks)))
+            start = (start + batch.blocks) % COUNTER_LIMIT
+            blocks -= batch.blocks
+        if blocks > 0:
+            keystream.append(CTR_KEYSTREAM[self._rounds](start, self._words, blocks))
+        return b"".join(keystream)
 
-    def _bitslice(self, lanes: int) -> Bitslice:
-        if lanes not in self._bitslices:
-            self._bitslices[lanes] = Bitslice(self._words, lanes)
-        return self._bitslices[lanes]
+    def _in_batches(
+        self,
+        data: bytes,
+        run_batch: Callable[[Batch, bytes], bytes],
+        run_block: Callable[[bytes], bytes],
+    ) -> bytes:
+        output = []
+        for start in range(0, len(data), BLOCK_BYTES * LARGEST_BATCH):
+            part = data[start : start + BLOCK_BYTES * LARGEST_BATCH]
+            blocks = len(part) // BLOCK_BYTES
+            if blocks < SMALLEST_BATCH:
+                output += [
+                    run_block(part[offset : offset + BLOCK_BYTES])
+                    for offset in range(0, len(part), BLOCK_BYTES)
+                ]
+            else:
+                output.append(run_batch(self._batch(blocks), part))
+        return b"".join(output)
 
-    def _split(self, data: bytes) -> Tuple[List[Tuple[Bitslice, bytes]], List[bytes]]:
-        """Cut data into batches, each with the ``Bitslice`` that takes it, and single blocks."""
-        batches = []
-        start = 0
-        for lanes in _batch_sizes(len(data) // BLOCK_BYTES):
-            end = start + BLOCK_BYTES * lanes
-            batches.append(
-                (self._bitslice(lanes), data[start:end].ljust(BLOCK_BYTES * lanes, b"\0"))
-            )
-            start = end
-        return batches, [
-            data[offset : offset + BLOCK_BYTES] for offset in range(start, len(data), BLOCK_BYTES)
-        ]
+    def _batch(self, blocks: int) -> Batch:
+        if blocks == LARGEST_BATCH:
+            return self._largest_batch
+        # Another thread can replace the attribute at any time, so this returns its own batch.
+        batch = self._smaller_batch
+        if batch is None or batch.blocks != blocks:
+            batch = self._smaller_batch = Batch(self._words, blocks)
+        return batch
 
 
 class KeystreamMode:
@@ -206,29 +202,17 @@ class KeystreamMode:
         raise NotImplementedError
 
 
-def _batch_sizes(blocks: int) -> Iterator[int]:
-    """Yield the batches for a number of blocks, largest first.
-
-    They can add up to more than ``blocks``, because a tail of ``_PADDED_FROM`` blocks or more gets
-    a whole batch.
-    """
-    for lanes in LANES:
-        yield from repeat(lanes, blocks // lanes)
-        blocks %= lanes
-    if LANES and blocks >= _PADDED_FROM:
-        yield min(LANES)
-
-
-def _counter_blocks(start: int, lanes: int) -> bytes:
+def _counter_blocks(start: int, blocks: int) -> bytes:
     """Pack the counters ``start``, ``start + 1`` and so on, modulo 2**128, into blocks.
 
     One multiplication and one addition fill the whole batch. Packing the counters one by one
     makes CTR 5 to 9 percent slower.
     """
-    ones, steps = _COUNTER_STEPS[lanes]
-    counters = start * ones + steps
-    wrapped = start + lanes - COUNTER_LIMIT
+    unused_bits = 8 * BLOCK_BYTES * (LARGEST_BATCH - blocks)
+    ones = _ONES >> unused_bits
+    counters = start * ones + (_STEPS >> unused_bits)
+    wrapped = start + blocks - COUNTER_LIMIT
     if wrapped > 0:
         # Each counter past 2**128 has carried a one into the block before it. Take those back.
         counters -= (ones % COUNTER_LIMIT**wrapped) * COUNTER_LIMIT
-    return counters.to_bytes(BLOCK_BYTES * lanes, "big")
+    return counters.to_bytes(BLOCK_BYTES * blocks, "big")

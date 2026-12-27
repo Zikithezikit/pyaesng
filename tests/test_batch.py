@@ -2,7 +2,7 @@ from typing import List
 
 import pytest
 
-from pyaesng._bitslice import Bitslice
+from pyaesng._batch import Batch
 from pyaesng._rounds import DECRYPT_BLOCK, ENCRYPT_BLOCK
 from pyaesng._schedule import (
     BLOCK_BYTES,
@@ -14,7 +14,7 @@ from pyaesng._schedule import (
 )
 from support import KEY_SIZES, reference_ecb, seeded_bytes
 
-LANE_COUNTS = (8, 64, 256, 1024)
+BLOCK_COUNTS = (*range(1, 34), 100, 255, 256, 1023, 1024)
 BYTE_VALUES = 256
 
 
@@ -22,15 +22,15 @@ def split_blocks(data: bytes) -> List[bytes]:
     return [data[start : start + BLOCK_BYTES] for start in range(0, len(data), BLOCK_BYTES)]
 
 
-@pytest.mark.parametrize("lanes", LANE_COUNTS)
+@pytest.mark.parametrize("blocks", BLOCK_COUNTS)
 @pytest.mark.parametrize("key_size", KEY_SIZES)
-def test_random_blocks_match_cryptography_in_both_directions(key_size: int, lanes: int) -> None:
+def test_random_blocks_match_cryptography_in_both_directions(key_size: int, blocks: int) -> None:
     key = seeded_bytes(key_size, key_size)
-    plaintext = seeded_bytes(lanes, BLOCK_BYTES * lanes)
+    plaintext = seeded_bytes(blocks, BLOCK_BYTES * blocks)
     ciphertext = reference_ecb(key, plaintext)
-    bitslice = Bitslice(expand_key(key), lanes)
-    assert bitslice.encrypt(plaintext) == ciphertext
-    assert bitslice.decrypt(ciphertext) == plaintext
+    batch = Batch(expand_key(key), blocks)
+    assert batch.encrypt(plaintext) == ciphertext
+    assert batch.decrypt(ciphertext) == plaintext
 
 
 @pytest.mark.parametrize("key_size", KEY_SIZES)
@@ -44,7 +44,7 @@ def test_every_sbox_input_matches_the_table_version(key_size: int) -> None:
     expected = b"".join(
         ENCRYPT_BLOCK[ROUNDS[key_size]](block, words) for block in split_blocks(plaintext)
     )
-    assert Bitslice(words, BYTE_VALUES).encrypt(plaintext) == expected
+    assert Batch(words, BYTE_VALUES).encrypt(plaintext) == expected
 
 
 @pytest.mark.parametrize("key_size", KEY_SIZES)
@@ -60,14 +60,14 @@ def test_every_inverse_sbox_input_matches_the_table_version(key_size: int) -> No
         DECRYPT_BLOCK[ROUNDS[key_size]](block, decryption_words)
         for block in split_blocks(ciphertext)
     )
-    assert Bitslice(words, BYTE_VALUES).decrypt(ciphertext) == expected
+    assert Batch(words, BYTE_VALUES).decrypt(ciphertext) == expected
 
 
-@pytest.mark.parametrize("lanes", LANE_COUNTS)
-def test_a_block_gives_the_same_output_in_every_lane(lanes: int) -> None:
-    key = seeded_bytes(lanes, max(KEY_SIZES))
-    block = seeded_bytes(lanes + 1, BLOCK_BYTES)
+@pytest.mark.parametrize("blocks", [2, 5, 64, 1024])
+def test_a_block_gives_the_same_output_at_every_place_of_the_batch(blocks: int) -> None:
+    key = seeded_bytes(blocks, max(KEY_SIZES))
+    block = seeded_bytes(blocks + 1, BLOCK_BYTES)
     ciphertext = reference_ecb(key, block)
-    bitslice = Bitslice(expand_key(key), lanes)
-    assert bitslice.encrypt(block * lanes) == ciphertext * lanes
-    assert bitslice.decrypt(ciphertext * lanes) == block * lanes
+    batch = Batch(expand_key(key), blocks)
+    assert batch.encrypt(block * blocks) == ciphertext * blocks
+    assert batch.decrypt(ciphertext * blocks) == block * blocks
