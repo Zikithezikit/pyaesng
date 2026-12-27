@@ -11,8 +11,11 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: wiki
+
 jobs:
-  pages:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -24,3 +27,31 @@ jobs:
       - run: python -m pip install -e .
       - run: git clone --depth 1 https://github.com/Zikithezikit/pyaesng.wiki.git wiki
       - run: python tools/check_wiki.py wiki
+
+  # GitHub keeps search engines away from the wikis of small projects. They find this copy.
+  site:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: git clone --depth 1 https://github.com/Zikithezikit/pyaesng.wiki.git wiki
+      - run: scripts/site.sh wiki site
+      - uses: actions/jekyll-build-pages@44a6e6beabd48582f863aeeb6cb2151cc1716697 # v1.0.13
+        with:
+          source: site
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+
+  publish:
+    needs: site
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

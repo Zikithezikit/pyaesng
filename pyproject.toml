@@ -32,7 +32,7 @@ dynamic = ["version"]
 
 [project.urls]
 Homepage = "https://github.com/Zikithezikit/pyaesng"
-Documentation = "https://github.com/Zikithezikit/pyaesng/wiki"
+Documentation = "https://zikithezikit.github.io/pyaesng/"
 Repository = "https://github.com/Zikithezikit/pyaesng"
 Issues = "https://github.com/Zikithezikit/pyaesng/issues"
 Changelog = "https://github.com/Zikithezikit/pyaesng/blob/main/CHANGELOG.md"
