@@ -1,5 +1,6 @@
 """The mistakes everybody makes once, and what pyaesng says to them."""
 
+import base64
 import os
 
 import pyaesng
@@ -16,6 +17,9 @@ MISTAKES = {
     "the wrong key": lambda: pyaesng.decrypt(sealed, pyaesng.generate_key()),
     "a message that lost its end": lambda: pyaesng.decrypt(sealed[:-1], key),
     "CBC without padding": lambda: pyaesng.CBC(key, iv).encrypt(b"attack at dawn"),
+    "CBC data that is still Base64": lambda: pyaesng.decrypt_cbc(
+        base64.b64encode(pyaesng.encrypt_cbc(b"attack at dawn", key, iv)), key, iv
+    ),
     "an iv that is too short": lambda: pyaesng.encrypt_ctr(b"attack at dawn", key, iv[:8]),
 }
 

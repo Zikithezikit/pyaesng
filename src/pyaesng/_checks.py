@@ -15,7 +15,10 @@ Buffer = Union[bytes, bytearray, memoryview]
 ENCODE_TEXT = "Use text.encode()"
 DECODE_TEXT = "Decode it first, with bytes.fromhex() or base64.b64decode()"
 
-_MAKE_A_KEY = "Make one with generate_key(), or from a password with hashlib.scrypt(..., dklen=32)"
+_MAKE_A_KEY = (
+    "Make one with generate_key(), or from a password with hashlib.scrypt as in "
+    "https://github.com/Zikithezikit/pyaesng/wiki/Guide#keys"
+)
 _HEX_DIGITS = "0123456789abcdefABCDEF"
 _HEX_KEY_SIZES = {2 * size for size in ROUNDS}
 
@@ -109,9 +112,13 @@ def checked_blocks(data: Buffer, mode: str, str_advice: str) -> bytes:
     """
     data = checked_bytes(data, "data", str_advice)
     if len(data) % BLOCK_BYTES:
-        raise InvalidInputError(
-            f"data must be a multiple of {BLOCK_BYTES} bytes for {mode}, not {len(data)}. "
+        advice = (
             "Use pad() before encrypting"
+            if str_advice == ENCODE_TEXT
+            else "It was cut off, or it still needs base64.b64decode()"
+        )
+        raise InvalidInputError(
+            f"data must be a multiple of {BLOCK_BYTES} bytes for {mode}, not {len(data)}. {advice}"
         )
     return data
 

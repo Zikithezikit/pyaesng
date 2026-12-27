@@ -302,8 +302,12 @@ def decrypt_cbc(data: Buffer, key: Buffer, iv: Buffer) -> bytes:
     # See _Mode.
     del key
     iv = checked_iv(iv, "CBC")
-    data = checked_bytes(data, "data", DECODE_TEXT)
-    message = None if len(data) % BLOCK_BYTES else _without_padding(engine.cbc_decrypt(data, iv))
+    try:
+        data = checked_blocks(data, "CBC", DECODE_TEXT)
+    except InvalidInputError as error:
+        # One error to catch for everything that can be wrong with the data.
+        raise InvalidPaddingError(*error.args) from None
+    message = _without_padding(engine.cbc_decrypt(data, iv))
     if message is None:
         raise InvalidPaddingError(_WRONG_PADDING)
     return message

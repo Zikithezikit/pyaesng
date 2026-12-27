@@ -20,6 +20,7 @@ from pyaesng import (
 from support import (
     BLOCK_BYTES,
     CFB_SEGMENT_BYTES,
+    CUT_OFF_ADVICE,
     GCM_NONCE_BYTES,
     IV,
     KEY_ADVICE,
@@ -191,13 +192,22 @@ def test_an_iv_of_another_size_is_refused(name: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "name",
-    ["ECB.encrypt", "ECB.decrypt", "CBC.encrypt", "CBC.decrypt", "encrypt_ige", "decrypt_ige"],
+    ("name", "error"),
+    [
+        ("ECB.encrypt", InvalidInputError),
+        ("ECB.decrypt", InvalidInputError),
+        ("CBC.encrypt", InvalidInputError),
+        ("CBC.decrypt", InvalidInputError),
+        ("encrypt_ige", InvalidInputError),
+        ("decrypt_ige", InvalidInputError),
+        ("decrypt_cbc", InvalidPaddingError),
+    ],
 )
-def test_part_of_a_block_is_refused(name: str) -> None:
+def test_part_of_a_block_is_refused(name: str, error: type) -> None:
     mode = name.partition(".")[0].rpartition("_")[2].upper()
-    message = f"data must be a multiple of 16 bytes for {mode}, not 20. Use pad() before encrypting"
-    assert raised_with(name, data=DATA[:20]) == (InvalidInputError, message)
+    advice = "Use pad() before encrypting" if "encrypt" in name else CUT_OFF_ADVICE
+    message = f"data must be a multiple of 16 bytes for {mode}, not 20. {advice}"
+    assert raised_with(name, data=DATA[:20]) == (error, message)
 
 
 @pytest.mark.parametrize(
@@ -229,7 +239,6 @@ def test_part_of_a_block_is_refused(name: str) -> None:
             "bit_length must be int, not str",
         ),
         (partial(pyaesng.unpad, DATA[:20]), InvalidPaddingError, WRONG_PADDING),
-        (partial(pyaesng.decrypt_cbc, DATA[:20], KEY, IV), InvalidPaddingError, WRONG_PADDING),
         (
             partial(pyaesng.decrypt, SEALED[:-1], KEY),
             InvalidTag,

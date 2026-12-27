@@ -21,6 +21,7 @@ from pyaesng import (
 from support import (
     BATCH_EDGES,
     BLOCK_BYTES,
+    CUT_OFF_ADVICE,
     KEY_SIZES,
     WRONG_PADDING,
     exactly,
@@ -88,7 +89,12 @@ def assert_unpad_matches_cryptography(data: bytes) -> None:
 def assert_decrypt_cbc_matches_cryptography(data: bytes, key: bytes, iv: bytes) -> None:
     expected = reference_decrypt_cbc(data, key, iv)
     if expected is None:
-        with pytest.raises(InvalidPaddingError, match=exactly(WRONG_PADDING)):
+        message = (
+            f"data must be a multiple of 16 bytes for CBC, not {len(data)}. {CUT_OFF_ADVICE}"
+            if len(data) % BLOCK_BYTES
+            else WRONG_PADDING
+        )
+        with pytest.raises(InvalidPaddingError, match=exactly(message)):
             decrypt_cbc(data, key, iv)
     else:
         assert decrypt_cbc(data, key, iv) == expected
