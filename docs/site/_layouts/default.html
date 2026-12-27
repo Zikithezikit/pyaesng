@@ -1,0 +1,48 @@
+{%- assign title = page.title | default: page.name | remove: ".md" | replace: "-", " " | escape -%}
+{%- assign description = content | strip_html | normalize_whitespace | truncate: 160 | escape_once -%}
+{%- assign address = page.url | replace: "/index.html", "/" | absolute_url -%}
+{%- assign wiki_page = page.name | remove: ".md" | replace: "index", "Home" -%}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title }} | {{ site.title }}</title>
+    <meta name="description" content="{{ description }}">
+    <meta property="og:title" content="{{ title }}">
+    <meta property="og:description" content="{{ description }}">
+    <meta property="og:url" content="{{ address }}">
+    <meta property="og:image" content="{{ '/images/message.png' | absolute_url }}">
+    <link rel="canonical" href="{{ address }}">
+    <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
+    <style>
+      body { max-width: 1200px; margin: 0 auto; padding: 24px; }
+      header { padding-bottom: 16px; border-bottom: 1px solid #d0d7de; }
+      header img { width: 200px; }
+      .with-sidebar { display: flex; gap: 40px; margin: 24px 0 40px; }
+      main { flex: 1; min-width: 0; }
+      nav { flex: none; width: 180px; }
+      footer { padding-top: 16px; border-top: 1px solid #d0d7de; }
+      @media (max-width: 800px) { .with-sidebar { display: block; } nav { width: auto; margin-top: 40px; } }
+    </style>
+  </head>
+  <body>
+    <header><a href="./"><img src="logo.svg" alt="pyaesng"></a></header>
+    <div class="with-sidebar">
+      <main class="markdown-body">
+        <h1>{{ title }}</h1>
+        {{ content }}
+      </main>
+      <nav class="markdown-body">
+        {%- capture sidebar %}{% include sidebar.md %}{% endcapture -%}
+        {{ sidebar | markdownify }}
+        <p><a href="https://github.com/Zikithezikit/pyaesng">GitHub</a><br><a href="https://pypi.org/project/pyaesng/">PyPI</a></p>
+      </nav>
+    </div>
+    <footer class="markdown-body">
+      {%- capture footer %}{% include footer.md %}{% endcapture -%}
+      {{ footer | markdownify }}
+      <p>This page is a copy of <a href="https://github.com/Zikithezikit/pyaesng/wiki/{{ wiki_page }}">the one in the wiki</a>.</p>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,21 @@
+title: pyaesng
+url: https://zikithezikit.github.io
+baseurl: /pyaesng
+theme: jekyll-theme-primer
+# GitHub's own Markdown, so a page looks like it does in the wiki.
+markdown: GFM
+plugins:
+  - jekyll-sitemap
+optional_front_matter:
+  remove_originals: true
+exclude:
+  - images/*.drawio
+defaults:
+  - scope:
+      path: index.md
+    values:
+      title: AES in pure Python
+  - scope:
+      path: Migration.md
+    values:
+      title: Moving from pyaes
