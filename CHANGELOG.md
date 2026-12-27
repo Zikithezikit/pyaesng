@@ -15,6 +15,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `decrypt_cbc` too.
 - The error for a key of the wrong size links to the lines that make a key from
   a password. `hashlib.scrypt(..., dklen=32)`, as it said before, doesn't run.
+- mypy and pyright accept `mmap`, `array` and every other buffer in the new API.
+  At run time they always worked.
 - Short messages are faster with AES-GCM. On Python 3.13 `encrypt` takes a
   quarter of the time for 16 bytes and less than half for 100.
 - CTR, ECB, AES-GCM and the decryption of CBC and CFB no longer need 28 blocks

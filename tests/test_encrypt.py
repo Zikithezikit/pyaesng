@@ -1,5 +1,7 @@
 import os
 import traceback
+from array import array
+from mmap import mmap
 from typing import Any, Callable
 
 import pytest
@@ -102,6 +104,12 @@ def test_decrypt_opens_what_cryptography_sealed(key_size: int, size: int) -> Non
 def test_two_calls_never_give_the_same_nonce() -> None:
     nonces = {encrypt(SHORT_MESSAGE, KEY)[:GCM_NONCE_BYTES] for _ in range(CALLS)}
     assert len(nonces) == CALLS
+
+
+def test_mmap_and_array_are_valid_input_for_mypy_too() -> None:
+    mapped = mmap(-1, len(MESSAGE))
+    mapped[:] = MESSAGE
+    assert decrypt(encrypt(mapped, KEY), array("B", KEY)) == MESSAGE
 
 
 @pytest.mark.parametrize("kind", [bytearray, memoryview])

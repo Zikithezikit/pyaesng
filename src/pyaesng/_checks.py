@@ -4,12 +4,18 @@ The messages say what to do. They hold sizes and type names, but never a part of
 """
 
 from contextlib import suppress
-from typing import Union
+from typing import TYPE_CHECKING, Union
 
 from ._errors import InvalidInputError, InvalidKeyError, InvalidTypeError
 from ._schedule import BLOCK_BYTES, ROUNDS
 
-Buffer = Union[bytes, bytearray, memoryview]
+if TYPE_CHECKING:
+    # Whatever has the buffer protocol, like mmap and array. This exists for type checkers only.
+    from _typeshed import ReadableBuffer
+
+    Buffer = ReadableBuffer
+else:
+    Buffer = Union[bytes, bytearray, memoryview]
 
 # What to do about a str, depending on what the caller was about to do with it.
 ENCODE_TEXT = "Use text.encode()"
