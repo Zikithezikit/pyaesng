@@ -17,7 +17,7 @@ from ._checks import (
     checked_key,
 )
 from ._cipher import Cipher
-from ._engine import COUNTER_LIMIT, Engine, KeystreamMode, parts
+from ._engine import COUNTER_LIMIT, PART_BYTES, Engine, KeystreamMode, parts
 from ._errors import AESError, InvalidInputError, InvalidPaddingError
 from ._schedule import BLOCK_BYTES
 
@@ -199,6 +199,8 @@ class CFB(_Mode):
 
 class _StreamMode(_Mode, KeystreamMode):
     def _encrypt(self, plaintext: bytes) -> bytes:
+        if len(plaintext) <= PART_BYTES:
+            return self._xor_keystream(plaintext)
         output = BytesIO()
         for part in parts(plaintext):
             output.write(self._xor_keystream(part))

@@ -217,8 +217,10 @@ def test_the_one_call_functions_take_data_key_and_iv_by_name(name: str) -> None:
     assert function(data=data, key=KEY, iv=IV) == function(data, KEY, IV)
 
 
-@pytest.mark.parametrize("name", ["encrypt", "decrypt", "encrypt_ctr", "decrypt_cbc"])
-def test_a_big_message_takes_less_than_four_times_its_memory(
+@pytest.mark.parametrize(
+    "name", ["encrypt", "decrypt", "encrypt_ctr", "decrypt_ctr", "decrypt_cbc"]
+)
+def test_a_big_message_takes_less_than_three_times_its_memory(
     name: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # GHASH itself needs no memory, but seconds when every integer is traced.
@@ -228,6 +230,7 @@ def test_a_big_message_takes_less_than_four_times_its_memory(
         "encrypt": partial(encrypt, BIG_MESSAGE, KEY),
         "decrypt": partial(decrypt, encrypt(BIG_MESSAGE, KEY), KEY),
         "encrypt_ctr": partial(encrypt_ctr, BIG_MESSAGE, KEY, IV),
+        "decrypt_ctr": partial(decrypt_ctr, BIG_MESSAGE, KEY, IV),
         "decrypt_cbc": partial(decrypt_cbc, reference_cbc(KEY, IV, "encrypt", padded), KEY, IV),
     }[name]
-    assert peak_memory(call) < 4 * len(BIG_MESSAGE)
+    assert peak_memory(call) < 3 * len(BIG_MESSAGE)

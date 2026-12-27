@@ -255,7 +255,10 @@ def decrypt(sealed: Buffer, key: Buffer) -> bytes:
     if len(sealed) < _USUAL_NONCE_BYTES + _TAG_BYTES:
         raise InvalidTag(_WRONG_KEY_OR_DATA)
     try:
-        return cipher.decrypt(sealed[:_USUAL_NONCE_BYTES], sealed[_USUAL_NONCE_BYTES:], None)
+        # A slice of the bytes would be one more copy of a big message until the call returns.
+        return cipher.decrypt(
+            sealed[:_USUAL_NONCE_BYTES], memoryview(sealed)[_USUAL_NONCE_BYTES:], None
+        )
     except InvalidTag:
         raise InvalidTag(_WRONG_KEY_OR_DATA) from None
 
