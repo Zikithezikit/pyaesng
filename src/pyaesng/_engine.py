@@ -22,6 +22,7 @@ from ._rounds import (
 from ._schedule import BLOCK_BYTES, BLOCK_WORDS, Key, Words, expand_key, invert_schedule
 
 LARGEST_BATCH = 1024
+PART_BYTES = BLOCK_BYTES * LARGEST_BATCH
 
 # With its preparation, a batch of 4 blocks takes a little less time than the tables and one of 3
 # blocks a little more. PyPy compiles the table rounds to machine code, which beats every batch.
@@ -43,10 +44,12 @@ _STEPS = int.from_bytes(
 def parts(data: bytes) -> Iterator[bytes]:
     """Cut data into stretches of one full batch each. The last one can be shorter.
 
-    A mode that takes all of a big message at once needs four to ten times its size in memory.
+    A mode that takes all of a big message at once needs four to ten times its size in memory. The
+    modes that people call block by block skip this for a message of one part, because it takes up
+    to 7 percent of the time of a block.
     """
-    for start in range(0, len(data), BLOCK_BYTES * LARGEST_BATCH):
-        yield data[start : start + BLOCK_BYTES * LARGEST_BATCH]
+    for start in range(0, len(data), PART_BYTES):
+        yield data[start : start + PART_BYTES]
 
 
 def xor_bytes(left: bytes, right: bytes) -> bytes:
@@ -92,6 +95,8 @@ class Engine:
 
     def cbc_encrypt(self, data: bytes, iv: bytes) -> bytes:
         """Encrypt in CBC mode. The last block of the result is the next ``iv``."""
+        if len(data) <= PART_BYTES:
+            return CBC_ENCRYPT[self._rounds](data, self._words, iv)
         output = BytesIO()
         for part in parts(data):
             ciphertext = CBC_ENCRYPT[self._rounds](part, self._words, iv)
