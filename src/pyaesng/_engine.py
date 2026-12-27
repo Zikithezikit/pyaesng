@@ -27,8 +27,8 @@ LARGEST_BATCH = 512
 PART_BYTES = BLOCK_BYTES * LARGEST_BATCH
 
 # A batch has to be prepared for its number of blocks. With that, 4 blocks take about as long as
-# with the tables, and 3 take longer. The next 4 take two thirds of that. PyPy compiles the table
-# rounds to machine code, which beats every batch.
+# with the tables, and 3 take longer. Once it is prepared, 4 blocks take two thirds of that. PyPy
+# compiles the table rounds to machine code, which beats every batch.
 SMALLEST_BATCH = sys.maxsize if sys.implementation.name == "pypy" else 4
 
 COUNTER_LIMIT = 1 << 8 * BLOCK_BYTES
@@ -47,9 +47,9 @@ _STEPS = int.from_bytes(
 def parts(data: bytes) -> Iterator[bytes]:
     """Cut data into stretches of one full batch each. The last one can be shorter.
 
-    A mode that takes all of a big message at once needs four to ten times its size in memory. The
-    modes that people call block by block skip this for a message of one part, because it takes up
-    to 7 percent of the time of a block.
+    A mode that takes all of a big message at once needs four to ten times its size in memory. CBC
+    encryption and the new CTR and OFB skip this for a message of one part, because it takes up to
+    7 percent of the time of a single block.
     """
     for start in range(0, len(data), PART_BYTES):
         yield data[start : start + PART_BYTES]
