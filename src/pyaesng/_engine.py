@@ -7,7 +7,7 @@ Fewer than ``SMALLEST_BATCH`` and the chained modes go through the tables.
 import sys
 from functools import cached_property
 from io import BytesIO
-from typing import Callable, Iterator, Optional
+from typing import Callable, Dict, Iterator, Optional
 
 from ._batch import Batch
 from ._rounds import (
@@ -64,10 +64,15 @@ class Engine:
     largest batch and the last smaller one stay prepared, which takes up to 600 KB for AES-256.
     """
 
+    _smaller_batch: Optional[Batch] = None
+
     def __init__(self, key: Key) -> None:
         self._words = expand_key(key)
         self._rounds = len(self._words) // BLOCK_WORDS - 1
-        self._smaller_batch: Optional[Batch] = None
+
+    def __getstate__(self) -> Dict[str, object]:
+        """Leave out what a copy can prepare again. It is big, and another version may differ."""
+        return {"_words": self._words, "_rounds": self._rounds}
 
     @cached_property
     def _inverse_words(self) -> Words:
