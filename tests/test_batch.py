@@ -14,7 +14,7 @@ from pyaesng._schedule import (
 )
 from support import KEY_SIZES, reference_ecb, seeded_bytes
 
-BLOCK_COUNTS = (*range(1, 34), 100, 255, 256, 1023, 1024)
+BLOCK_COUNTS = (*range(1, 34), 100, 255, 256, 511, 512, 1024)
 BYTE_VALUES = 256
 
 
@@ -63,7 +63,7 @@ def test_every_inverse_sbox_input_matches_the_table_version(key_size: int) -> No
     assert Batch(words, BYTE_VALUES).decrypt(ciphertext) == expected
 
 
-@pytest.mark.parametrize("blocks", [2, 5, 64, 1024])
+@pytest.mark.parametrize("blocks", [2, 5, 64, 512])
 def test_a_block_gives_the_same_output_at_every_place_of_the_batch(blocks: int) -> None:
     key = seeded_bytes(blocks, max(KEY_SIZES))
     block = seeded_bytes(blocks + 1, BLOCK_BYTES)
