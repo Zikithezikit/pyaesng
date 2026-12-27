@@ -31,6 +31,11 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   to get fast, but 4. With 440 bytes `encrypt_ctr` and `decrypt_cbc` are almost
   3 times as fast and `encrypt` twice.
 
+### Fixed
+
+- A `CFB` call that was interrupted, for example by Ctrl-C, can be repeated.
+  Before, the next call could start with a few bytes of the interrupted one.
+
 ## 0.2.2 - 2026-12-23
 
 ### Fixed

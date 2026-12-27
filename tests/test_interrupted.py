@@ -4,7 +4,16 @@ from typing import Any, Iterator
 
 import pytest
 
-from pyaesng import CBC, CTR, OFB, AESModeOfOperationCTR, AESModeOfOperationOFB, Counter, _engine
+from pyaesng import (
+    CBC,
+    CFB,
+    CTR,
+    OFB,
+    AESModeOfOperationCTR,
+    AESModeOfOperationOFB,
+    Counter,
+    _engine,
+)
 from support import BLOCK_BYTES, COUNTER_START, IV, KEY, seeded_bytes
 
 FIRST = seeded_bytes(1, BLOCK_BYTES)
@@ -66,3 +75,14 @@ def test_a_cbc_call_that_was_interrupted_half_way_can_be_repeated(
         getattr(cipher, method)(NEXT)
     monkeypatch.undo()
     assert getattr(cipher, method)(NEXT) == getattr(CBC(KEY, IV), method)(NEXT)
+
+
+@pytest.mark.parametrize("segment_bytes", [1, 5, BLOCK_BYTES])
+@pytest.mark.parametrize("method", ["encrypt", "decrypt"])
+def test_an_interrupted_cfb_call_can_be_repeated(method: str, segment_bytes: int) -> None:
+    data = NEXT[:-1]
+    cipher = interrupted_once(CFB, "_state")(KEY, IV, segment_bytes=segment_bytes)
+    with pytest.raises(KeyboardInterrupt):
+        getattr(cipher, method)(data)
+    fresh = CFB(KEY, IV, segment_bytes=segment_bytes)
+    assert getattr(cipher, method)(data) == getattr(fresh, method)(data)

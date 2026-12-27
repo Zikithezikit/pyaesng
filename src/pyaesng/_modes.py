@@ -58,8 +58,9 @@ class ECB(Cipher):
 class _Mode(Cipher):
     """What the modes with a state have in common.
 
-    ``_state`` starts as the iv and is always the 16 bytes that go into the next block. A subclass
-    implements ``_encrypt`` and ``_decrypt``, which take checked data and move the state on.
+    ``_state`` starts as the iv. Its first 16 bytes are always those that go into the next block,
+    and only ``CFB`` puts more behind them. A subclass implements ``_encrypt`` and ``_decrypt``,
+    which take checked data and move the state on.
     """
 
     def __init__(self, key: Buffer, iv: Buffer) -> None:
@@ -163,20 +164,18 @@ class CFB(_Mode):
                 f"segment_bytes must be from 1 to {BLOCK_BYTES}, not {segment_bytes}"
             )
         self._segment_bytes = segment_bytes
-        # The input since the last whole segment. The next call starts with it again.
-        self._open_segment = b""
 
     def _encrypt(self, plaintext: bytes) -> bytes:
-        plaintext = self._open_segment + plaintext
+        plaintext = self._state[BLOCK_BYTES:] + plaintext
         ciphertext = self._engine.cfb_encrypt(
-            self._filled(plaintext), self._state, self._segment_bytes
+            self._filled(plaintext), self._state[:BLOCK_BYTES], self._segment_bytes
         )
         return self._new_output(plaintext, ciphertext, ciphertext)
 
     def _decrypt(self, ciphertext: bytes) -> bytes:
-        ciphertext = self._open_segment + ciphertext
+        ciphertext = self._state[BLOCK_BYTES:] + ciphertext
         plaintext = self._engine.cfb_decrypt(
-            self._filled(ciphertext), self._state, self._segment_bytes
+            self._filled(ciphertext), self._state[:BLOCK_BYTES], self._segment_bytes
         )
         return self._new_output(ciphertext, plaintext, ciphertext)
 
@@ -185,11 +184,16 @@ class CFB(_Mode):
         return data + bytes(-len(data) % self._segment_bytes)
 
     def _new_output(self, data: bytes, output: bytes, ciphertext: bytes) -> bytes:
-        """Move the state on and return the part of the output that no call has returned yet."""
-        returned = len(self._open_segment)
+        """Move the state on and return the part of the output that no call has returned yet.
+
+        Behind the 16 bytes for the next segment the state has the input since the last whole one,
+        because the next call starts with it again. Both change in one step, or a call that is
+        interrupted in between could not be repeated.
+        """
+        returned = len(self._state) - BLOCK_BYTES
         whole = len(data) - len(data) % self._segment_bytes
-        self._open_segment = data[whole:]
-        self._state = (self._state + ciphertext[:whole])[-BLOCK_BYTES:]
+        register = self._state[:BLOCK_BYTES] + ciphertext[max(0, whole - BLOCK_BYTES) : whole]
+        self._state = register[-BLOCK_BYTES:] + data[whole:]
         return output[returned : len(data)]
 
 
