@@ -8,8 +8,10 @@ from typing import Any, List
 import pyaes
 import pytest
 
+import pyaesng
 from pyaesng import AESModeOfOperationCTR, Counter
 from support import (
+    BATCH_EDGES,
     BLOCK_BYTES,
     COUNTER_LIMIT,
     COUNTER_START,
@@ -76,6 +78,16 @@ def test_copies_give_what_they_give_in_pyaes(seed: int) -> None:
         data = MESSAGE[: rng.randrange(MAX_COPY_BYTES)]
         index = rng.randrange(len(modes))
         assert modes[index].encrypt(data) == references[index].encrypt(data)
+
+
+def test_a_copy_finds_all_the_keystream_of_a_big_call_as_in_pyaes() -> None:
+    data = bytes(BLOCK_BYTES * (max(BATCH_EDGES) + 1))
+    outputs = []
+    for library in (pyaes, pyaesng):
+        mode = library.AESModeOfOperationCTR(KEY, library.Counter(COUNTER_START))
+        copied = copy.copy(mode)
+        outputs.append((mode.encrypt(data), copied.encrypt(data), mode.encrypt(data)))
+    assert outputs[0] == outputs[1]
 
 
 @pytest.mark.parametrize("start", [1, 0xFF, (1 << 64) - 1, COUNTER_LIMIT - 1])

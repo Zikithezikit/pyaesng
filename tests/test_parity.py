@@ -12,11 +12,9 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 import pyaesng
-from support import BLOCK_BYTES, COUNTER_LIMIT, KEY_SIZES, random_bytes
+from support import BATCH_EDGES, BLOCK_BYTES, COUNTER_LIMIT, KEY_SIZES, random_bytes
 
 MODE_KEYS = ("ecb", "cbc", "cfb", "ofb", "ctr")
-# One below, at and above each batch the engine takes: 64, 256 and 1,024 blocks.
-BATCH_EDGES = (63, 64, 65, 255, 256, 257, 1023, 1024, 1025)
 MAX_SMALL_LENGTH = 100
 MAX_LENGTH = (max(BATCH_EDGES) + 1) * BLOCK_BYTES
 MAX_STREAM_LENGTH = 3000
@@ -41,7 +39,7 @@ Outcome = Tuple[Type[Any], Any]
 keys = st.sampled_from(KEY_SIZES).flatmap(lambda size: st.binary(min_size=size, max_size=size))
 ivs = st.binary(min_size=BLOCK_BYTES, max_size=BLOCK_BYTES)
 edge_lengths = st.builds(
-    lambda blocks, offset: blocks * BLOCK_BYTES + offset,
+    lambda blocks, offset: max(0, blocks * BLOCK_BYTES + offset),
     st.sampled_from(BATCH_EDGES),
     st.integers(1 - BLOCK_BYTES, BLOCK_BYTES - 1),
 )
